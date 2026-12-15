@@ -91,4 +91,14 @@ abstract class ObraliaTestCase extends TestCase
 
         return $this;
     }
+
+    /** Ingreso web y contexto listo para probar componentes Livewire con Livewire::test(). */
+    protected function webAs(string $email, string $page = '/mi-cuenta'): static
+    {
+        $this->withoutVite();
+        $this->webLogin($email);
+        $this->get($page)->assertOk();
+
+        return $this;
+    }
 }

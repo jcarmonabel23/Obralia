@@ -61,3 +61,4 @@
   .tab { @apply px-3 py-2 text-sm border-b-2 border-transparent text-zinc-600 hover:text-zinc-900 dark:text-zinc-300 dark:hover:text-white cursor-pointer whitespace-nowrap; }
   .tab.active { @apply border-ocre-700 text-ocre-800 font-medium dark:border-ocre-500 dark:text-ocre-200; }
 }
+@source inline("sm:table-cell md:table-cell lg:table-cell xl:table-cell");

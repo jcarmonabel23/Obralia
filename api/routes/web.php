@@ -69,14 +69,14 @@ Route::middleware('auth.web')->group(function () {
         ['precios/partidas/{id}', Livewire\Pending::class, 'PRC_ITEMS'],
         ['precios/familias', Livewire\Pending::class, 'PRC_FAMILIES'],
         ['precios/unidades', Livewire\Pending::class, 'PRC_UNITS'],
-        ['parametros/empresa', Livewire\Pending::class, 'SET_COMPANY'],
-        ['parametros/generales', Livewire\Pending::class, 'SET_PARAMETERS'],
-        ['parametros/tasas', Livewire\Pending::class, 'SET_CURRENCIES'],
-        ['seguridad/usuarios', Livewire\Pending::class, 'ADM_USERS'],
-        ['seguridad/roles', Livewire\Pending::class, 'ADM_ROLES'],
-        ['seguridad/modulos', Livewire\Pending::class, 'ADM_MODULES'],
-        ['seguridad/empresas', Livewire\Pending::class, 'ADM_COMPANIES'],
-        ['seguridad/auditoria', Livewire\Pending::class, 'ADM_AUDIT'],
+        ['parametros/empresa', Livewire\Settings\CompanyProfile::class, 'SET_COMPANY'],
+        ['parametros/generales', Livewire\Settings\Parameters::class, 'SET_PARAMETERS'],
+        ['parametros/tasas', Livewire\Settings\Rates::class, 'SET_CURRENCIES'],
+        ['seguridad/usuarios', Livewire\Admin\Users::class, 'ADM_USERS'],
+        ['seguridad/roles', Livewire\Admin\Roles::class, 'ADM_ROLES'],
+        ['seguridad/modulos', Livewire\Admin\Modules::class, 'ADM_MODULES'],
+        ['seguridad/empresas', Livewire\Admin\Companies::class, 'ADM_COMPANIES'],
+        ['seguridad/auditoria', Livewire\Admin\Audit::class, 'ADM_AUDIT'],
     ];
     foreach ($pages as [$uri, $component, $module]) {
         Route::get($uri, $component)->middleware("module:{$module},access")->defaults('module', $module);

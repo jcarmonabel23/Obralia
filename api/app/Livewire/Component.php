@@ -4,6 +4,8 @@ namespace App\Livewire;
 
 use App\Exceptions\ApiException;
 use App\Support\Context\RequestContext;
+use App\Support\Web\Api;
+use Illuminate\Validation\ValidationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Livewire\Component as Base;
 
@@ -60,5 +62,37 @@ abstract class Component extends Base
             }
         }
         throw ApiException::forbidden();
+    }
+
+    /**
+     * Llama una acción de la API en el mismo proceso (ver App\Support\Web\Api). Con $errorsTo, los errores
+     * por campo se asignan a esa propiedad (p. ej. 'form' → form.name) para mostrarlos junto al campo.
+     */
+    protected function api(string $method, string $path, array $params = [], ?string $errorsTo = null, array $files = []): array
+    {
+        try {
+            return Api::json($method, $path, $params, $files);
+        } catch (ValidationException $e) {
+            if (! $errorsTo) {
+                throw $e;
+            }
+            $this->toast('Revise los datos.', 'warning');
+            throw ValidationException::withMessages(self::prefix($e->errors(), $errorsTo));
+        } catch (ApiException $e) {
+            if (! $errorsTo || ! $e->details) {
+                throw $e;
+            }
+            throw new ApiException($e->errorCode, $e->getMessage(), $e->status, self::prefix($e->details, $errorsTo));
+        }
+    }
+
+    private static function prefix(array $errors, string $to): array
+    {
+        $out = [];
+        foreach ($errors as $k => $v) {
+            $out[is_string($k) ? $to.'.'.$k : $k] = $v;
+        }
+
+        return $out;
     }
 }
