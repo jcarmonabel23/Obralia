@@ -26,8 +26,11 @@ final class AuthFlow
         private PermissionResolver $resolver,
     ) {}
 
-    /** Paso 1: correo + contraseña → envía el OTP. @return array{challenge: string, expiresIn: int, emailHint: string} */
-    public function start(string $email, string $password, ?string $ip): array
+    /**
+     * Paso 1: correo + contraseña → envía el OTP. Si el usuario no usa código de verificación, abre la sesión de una vez.
+     * @return array{otp: true, challenge: string, expiresIn: int, emailHint: string}|array{otp: false, user: User, session: UserSession, access: string, refresh: string}
+     */
+    public function start(string $email, string $password, ?string $ip, ?string $userAgent = null): array
     {
         $email = mb_strtolower(trim($email));
         $user = User::whereRaw('lower(email) = ?', [$email])->first();
@@ -60,11 +63,15 @@ final class AuthFlow
         }
 
         $user->forceFill(['failed_attempts' => 0])->save();
+        if (! $user->otp_enabled) {
+            return ['otp' => false] + $this->open($user, $ip, $userAgent, false);
+        }
         $otp = $this->otp->create($user, 'LOGIN', $ip);
         Mail::to($user->email)->send(new OtpMail($user->name, $otp['code'], (int) config('obralia.security.otp_ttl_minutes')));
         AuthLog::record('OTP_SENT', $user->id, $email);
 
         return [
+            'otp' => true,
             'challenge' => $otp['challenge'],
             'expiresIn' => config('obralia.security.otp_ttl_minutes') * 60,
             'emailHint' => self::maskEmail($user->email),
@@ -78,10 +85,16 @@ final class AuthFlow
         if (! $user->is_active || $user->isLocked()) {
             throw new ApiException('USER_DISABLED', 'Usuario inactivo o bloqueado.', 401);
         }
+        return $this->open($user, $ip, $userAgent, true);
+    }
+
+    /** @return array{user: User, session: UserSession, access: string, refresh: string} */
+    private function open(User $user, ?string $ip, ?string $userAgent, bool $otp): array
+    {
         $companyId = $this->resolver->defaultCompanyId($user);
         $issued = $this->tokens->issue($user, $companyId, $ip, $userAgent);
         $user->forceFill(['last_login_at' => now(), 'last_login_ip' => $ip])->save();
-        AuthLog::record('LOGIN_OK', $user->id, $user->email, ['session_id' => $issued['session']->id]);
+        AuthLog::record('LOGIN_OK', $user->id, $user->email, ['session_id' => $issued['session']->id, 'otp' => $otp]);
 
         return ['user' => $user] + $issued;
     }

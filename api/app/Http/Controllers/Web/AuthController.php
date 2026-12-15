@@ -40,9 +40,12 @@ class AuthController extends Controller
         ], [], ['email' => 'correo', 'password' => 'contraseña']);
         $this->throttle($request);
         try {
-            $r = $this->flow->start($data['email'], $data['password'], $request->ip());
+            $r = $this->flow->start($data['email'], $data['password'], $request->ip(), $request->userAgent());
         } catch (ApiException $e) {
             return back()->withInput($request->only('email'))->withErrors(['email' => $e->getMessage()]);
+        }
+        if (! $r['otp']) {
+            return $this->enter($request, $r);
         }
         $request->session()->put('obralia.challenge', ['id' => $r['challenge'], 'to' => $r['emailHint'], 'email' => $data['email']]);
 
@@ -66,6 +69,13 @@ class AuthController extends Controller
 
             return back()->withErrors(['code' => $e->getMessage()]);
         }
+
+        return $this->enter($request, $r);
+    }
+
+    /** Abre la sesión web enlazada a la de user_sessions y lleva a donde iba (o al cambio de clave). */
+    private function enter(Request $request, array $r): RedirectResponse
+    {
         $intended = $request->session()->pull('url.intended', '/');
         $prefs = $request->session()->get('obralia.prefs');
         $request->session()->regenerate(true);
@@ -146,7 +156,7 @@ class AuthController extends Controller
     {
         $data = $request->validate([
             'currency' => ['sometimes', 'in:USD,VES'],
-            'rateType' => ['sometimes', 'in:BCV,PARALLEL'],
+            'rateType' => ['sometimes', 'in:BCV'],
         ]);
         Ui::setPrefs($data);
 

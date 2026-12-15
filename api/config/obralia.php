@@ -37,7 +37,7 @@ return [
     ],
 
     'rates' => [
-        // Orden de consulta. bcv: tasa oficial (bcv.org.ve). dolarapi: oficial + paralelo (ve.dolarapi.com).
+        // Orden de consulta. bcv: tasa oficial (bcv.org.ve). dolarapi: respaldo de la oficial (ve.dolarapi.com).
         'providers' => array_filter(array_map('trim', explode(',', env('RATES_PROVIDERS', 'bcv,dolarapi')))),
         'verify_ssl' => filter_var(env('RATES_VERIFY_SSL', true), FILTER_VALIDATE_BOOL),
         // El servidor del BCV no envía su certificado intermedio; la imagen trae un bundle que lo incluye.

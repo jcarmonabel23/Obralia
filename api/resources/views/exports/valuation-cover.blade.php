@@ -43,7 +43,7 @@
   </tbody>
 </table>
 @if($e)
-<p class="muted">Equivalente con la tasa {{ $e['rateType'] === 'BCV' ? 'BCV' : 'paralela' }} de Bs. {{ number_format((float) $e['rate'], 4, ',', '.') }} por US$ del {{ implode('/', array_reverse(explode('-', $e['rateDate']))) }}{{ $e['estimated'] ? ' (estimado: la tasa se congela al aprobar)' : ', congelada al aprobar' }}.</p>
+<p class="muted">Equivalente con la tasa BCV de Bs. {{ number_format((float) $e['rate'], 4, ',', '.') }} por US$ del {{ implode('/', array_reverse(explode('-', $e['rateDate']))) }}{{ $e['estimated'] ? ' (estimado: la tasa se congela al aprobar)' : ', congelada al aprobar' }}.</p>
 @endif
 @if($v['notes'])<p><b>Observaciones:</b> {{ $v['notes'] }}</p>@endif
 @include('exports.signatures')

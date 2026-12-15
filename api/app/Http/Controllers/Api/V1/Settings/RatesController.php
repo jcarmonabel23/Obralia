@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 /**
- * Monedas y tasas VES/USD (BCV y paralela). Las tasas son comunes a todas las empresas.
+ * Monedas y tasa oficial VES/USD (BCV). Las tasas son comunes a todas las empresas.
  * Manual: add_new la registra como PENDIENTE; approve la aprueba (un usuario distinto); configure consulta las fuentes.
  */
 class RatesController extends Controller
@@ -68,7 +68,7 @@ class RatesController extends Controller
     {
         $data = $request->validate([
             'date' => ['required', 'date_format:Y-m-d', 'before_or_equal:'.now()->addDays(7)->toDateString()],
-            'type' => ['required', Rule::in(['BCV', 'PARALLEL'])],
+            'type' => ['required', Rule::in(['BCV'])],
             'rate' => ['required', 'numeric', 'gt:0', 'max:999999999'],
             'notes' => ['nullable', 'string', 'max:300'],
         ]);
@@ -131,7 +131,7 @@ class RatesController extends Controller
             'amount' => ['required', 'numeric'],
             'from' => ['required', Rule::in(['USD', 'VES'])],
             'to' => ['required', Rule::in(['USD', 'VES'])],
-            'type' => ['sometimes', Rule::in(['BCV', 'PARALLEL'])],
+            'type' => ['sometimes', Rule::in(['BCV'])],
             'date' => ['sometimes', 'date_format:Y-m-d'],
         ]);
 

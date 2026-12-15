@@ -6,7 +6,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
 
-/** ve.dolarapi.com: devuelve la tasa oficial y la paralela (promedio). */
+/** ve.dolarapi.com: respaldo de la tasa oficial (la paralela que también publica se ignora). */
 final class DolarApiProvider implements RateProvider
 {
     public function name(): string
@@ -32,7 +32,6 @@ final class DolarApiProvider implements RateProvider
         foreach ($rows as $r) {
             $type = match ($r['fuente'] ?? '') {
                 'oficial' => 'BCV',
-                'paralelo' => 'PARALLEL',
                 default => null,
             };
             $value = $r['promedio'] ?? $r['venta'] ?? null;

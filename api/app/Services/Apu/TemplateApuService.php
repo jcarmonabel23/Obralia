@@ -21,7 +21,7 @@ final class TemplateApuService
     public function forTemplate(ItemTemplate $tpl, ?string $currency = null, ?string $rateType = null, ?string $date = null, array $overrides = []): array
     {
         $currency ??= $tpl->priceBook?->currency_code ?? $this->params->get('currency.contract_default', 'USD');
-        $rateType ??= $this->params->get('currency.rate_type_default', 'BCV');
+        $rateType = 'BCV'; // solo tasa oficial
         $tpl->loadMissing('lines.input');
 
         $factors = [];

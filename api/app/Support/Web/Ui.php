@@ -14,7 +14,7 @@ final class Ui
 {
     public const SYMBOL = ['USD' => 'US$', 'VES' => 'Bs.'];
 
-    public const RATE_LABEL = ['BCV' => 'BCV', 'PARALLEL' => 'Paralela'];
+    public const RATE_LABEL = ['BCV' => 'BCV'];
 
     public const INPUT_TYPE = ['MATERIAL' => 'Materiales', 'EQUIPMENT' => 'Equipos', 'LABOR' => 'Mano de obra'];
 
@@ -95,7 +95,7 @@ final class Ui
 
         return [
             'currency' => ($p['currency'] ?? 'USD') === 'VES' ? 'VES' : 'USD',
-            'rateType' => ($p['rateType'] ?? 'BCV') === 'PARALLEL' ? 'PARALLEL' : 'BCV',
+            'rateType' => 'BCV',
         ];
     }
 
@@ -108,7 +108,7 @@ final class Ui
     public static function rates(): array
     {
         if (! app(RequestContext::class)->company) {
-            return ['BCV' => null, 'PARALLEL' => null];
+            return ['BCV' => null];
         }
 
         return self::$rates ??= app(RateService::class)->latest();

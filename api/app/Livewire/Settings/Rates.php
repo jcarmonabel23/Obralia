@@ -52,7 +52,7 @@ class Rates extends Component
     {
         $this->authorizeModule('SET_CURRENCIES', 'add_new');
         $this->resetErrorBag();
-        $this->new = ['date' => now()->toDateString(), 'type' => 'PARALLEL', 'rate' => '', 'notes' => ''];
+        $this->new = ['date' => now()->toDateString(), 'type' => 'BCV', 'rate' => '', 'notes' => ''];
         $this->manual = true;
     }
 

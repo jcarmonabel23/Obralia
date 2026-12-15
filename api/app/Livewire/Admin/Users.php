@@ -53,7 +53,7 @@ class Users extends Component
     private function loadUser(): void
     {
         $d = $this->api('GET', 'admin/users/'.$this->sel)['data'];
-        $this->form = array_intersect_key($d, array_flip(['name', 'email', 'position', 'phone', 'idNumber', 'isCompanyAdmin', 'isActive']));
+        $this->form = array_intersect_key($d, array_flip(['name', 'email', 'position', 'phone', 'idNumber', 'isCompanyAdmin', 'isActive', 'otpEnabled']));
         $this->assign = [];
         foreach ($d['modules'] as $m) {
             $this->assign[$m['moduleCode']] = ['roleIds' => $m['roleIds'], 'permissions' => $m['permissions']];
@@ -78,7 +78,7 @@ class Users extends Component
 
     public function saveProfile(): void
     {
-        $body = array_intersect_key($this->form, array_flip(['name', 'position', 'phone', 'idNumber', 'isCompanyAdmin', 'isActive']));
+        $body = array_intersect_key($this->form, array_flip(['name', 'position', 'phone', 'idNumber', 'isCompanyAdmin', 'isActive', 'otpEnabled']));
         $this->api('PUT', 'admin/users/'.$this->sel, $body, 'form');
         $this->toast('Usuario actualizado.');
     }
@@ -156,6 +156,7 @@ class Users extends Component
             'detail' => $detail,
             'catalog' => $catalog,
             'me' => $this->ctx()->userId(),
+            'platform' => $this->ctx()->isPlatformAdmin(),
             'edit' => $this->can('ADM_USERS', 'edit'),
             'fields' => $this->fields(),
             'byRole' => fn (string $code) => $this->fromRoles($code),

@@ -100,7 +100,7 @@ final class AlertService
 
         if ($ctx->can('SET_CURRENCIES', 'approve')) {
             foreach (DB::table('exchange_rates')->where('status', 'PENDING')->where(fn ($q) => $q->whereNull('created_by')->orWhere('created_by', '<>', $me))->orderBy('rate_date')->get() as $x) {
-                $out[] = ['code' => 'RATE_PENDING', 'level' => 'info', 'title' => 'Tasa '.($x->rate_type === 'BCV' ? 'BCV' : 'paralela').' por aprobar', 'project' => null, 'link' => '/parametros/tasas',
+                $out[] = ['code' => 'RATE_PENDING', 'level' => 'info', 'title' => 'Tasa BCV por aprobar', 'project' => null, 'link' => '/parametros/tasas',
                     'date' => Carbon::parse($x->rate_date)->toDateString(), 'message' => 'Bs. '.number_format((float) $x->rate, 4, ',', '.').' del '.Carbon::parse($x->rate_date)->format('d/m/Y').', cargada manualmente.'];
             }
         }

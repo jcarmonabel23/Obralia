@@ -32,7 +32,15 @@ class AuthController extends Controller
             'password' => ['required', 'string', 'max:200'],
         ]);
 
-        return response()->json($this->flow->start($data['email'], $data['password'], $request->ip()));
+        $r = $this->flow->start($data['email'], $data['password'], $request->ip(), $request->userAgent());
+
+        // Sin código de verificación (desactivado para el usuario) la respuesta ya es la sesión, con otp = false.
+        if ($r['otp']) {
+            return response()->json($r);
+        }
+        $res = $this->sessionResponse($r['user'], $r['session'], $r['access'], $r['refresh']);
+
+        return $res->setData(['otp' => false] + $res->getData(true));
     }
 
     /** Paso 2: código OTP → sesión (token de acceso + cookie de refresh). */

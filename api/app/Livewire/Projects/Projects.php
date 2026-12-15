@@ -12,7 +12,7 @@ class Projects extends CrudPage
     public const PCT_FIELDS = ['social_benefits_pct', 'admin_pct', 'utility_pct', 'financing_pct', 'vat_pct'];
 
     public const FORM_FIELDS = ['code', 'name', 'description', 'status', 'contract_number', 'client_name', 'client_rif', 'location', 'city', 'state', 'start_date',
-        'duration_days', 'budget_title', 'budget_date', 'price_book_id', 'currency_code', 'rate_type', ...self::PCT_FIELDS, 'vat_application', 'notes'];
+        'duration_days', 'budget_title', 'budget_date', 'price_book_id', 'currency_code', ...self::PCT_FIELDS, 'vat_application', 'notes'];
 
     public string $status = '';
 
@@ -91,7 +91,6 @@ class Projects extends CrudPage
             ['name' => 'budget_title', 'label' => 'Título del presupuesto impreso', 'placeholder' => 'Presupuesto'],
             ['name' => 'budget_date', 'label' => 'Fecha del presupuesto', 'type' => 'date', 'required' => true, 'hint' => 'Define la tasa de cambio que queda congelada'],
             ['name' => 'currency_code', 'label' => 'Moneda del contrato', 'type' => 'select', 'options' => Options::CURRENCY, 'required' => true],
-            ['name' => 'rate_type', 'label' => 'Tasa de cambio', 'type' => 'select', 'options' => Options::RATE_TYPE, 'required' => true],
             ['name' => 'price_book_id', 'label' => 'Base de precios', 'type' => 'select', 'span' => 2,
                 'options' => collect($c['priceBooks'] ?? [])->mapWithKeys(fn ($b) => [$b['id'] => $b['code'].' · '.$b['name']])->all()],
             ['name' => 'social_benefits_pct', 'label' => 'Prestaciones sociales (FCAS) %', 'type' => 'number', 'min' => 0, 'placeholder' => $def('social_benefits_pct')],
@@ -107,7 +106,7 @@ class Projects extends CrudPage
 
     protected function defaults(): array
     {
-        return ['status' => 'BUDGET', 'budget_date' => now()->toDateString(), 'currency_code' => 'USD', 'rate_type' => 'BCV',
+        return ['status' => 'BUDGET', 'budget_date' => now()->toDateString(), 'currency_code' => 'USD',
             'price_book_id' => $this->catalogs()['priceBooks'][0]['id'] ?? null];
     }
 

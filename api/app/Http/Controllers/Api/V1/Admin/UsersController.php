@@ -120,12 +120,23 @@ class UsersController extends Controller
             'idNumber' => ['nullable', 'string', 'max:20'],
             'isCompanyAdmin' => ['sometimes', 'boolean'],
             'isActive' => ['sometimes', 'boolean'],
+            'otpEnabled' => ['sometimes', 'boolean'],
         ]);
+        $otpChange = array_key_exists('otpEnabled', $data) && $data['otpEnabled'] !== $user->otp_enabled;
+        // El código de verificación es de la cuenta (vale en todas sus empresas): si tiene acceso a otras, solo lo cambia
+        // el administrador de plataforma.
+        if ($otpChange && ! $this->ctx()->isPlatformAdmin()
+            && $user->companies()->where('companies.id', '!=', $this->ctx()->companyId())->exists()) {
+            throw ApiException::forbidden('El usuario también trabaja en otras empresas: solo el administrador de la plataforma puede cambiar su código de verificación.', 'OTP_OTHER_COMPANIES');
+        }
         $self = $id === $this->ctx()->userId();
         if ($self && (($data['isActive'] ?? true) === false || ($data['isCompanyAdmin'] ?? null) === false)) {
             throw ApiException::unprocessable('SELF_LOCKOUT', 'No puede desactivarse ni quitarse la administración a sí mismo.');
         }
         DB::transaction(function () use ($user, $data, $id) {
+            if (array_key_exists('otpEnabled', $data)) {
+                $user->otp_enabled = $data['otpEnabled'];
+            }
             $user->fill(array_filter([
                 'name' => $data['name'] ?? null,
                 'position' => array_key_exists('position', $data) ? $data['position'] : $user->position,
@@ -141,6 +152,9 @@ class UsersController extends Controller
             }
             $m->save();
         });
+        if ($otpChange) {
+            AuthLog::record($data['otpEnabled'] ? 'OTP_ENABLED' : 'OTP_DISABLED', $user->id, $user->email, ['by' => $this->ctx()->userId()]);
+        }
 
         return $this->show($id);
     }
@@ -268,6 +282,7 @@ class UsersController extends Controller
         return [
             'id' => $u->id, 'name' => $u->name, 'email' => $u->email, 'position' => $u->position, 'phone' => $u->phone,
             'idNumber' => $u->id_number, 'isPlatformAdmin' => $u->is_platform_admin, 'isActive' => $u->is_active,
+            'otpEnabled' => $u->otp_enabled,
             'isCompanyAdmin' => (bool) ($m?->is_company_admin ?? $u->getAttribute('is_company_admin')),
             'membershipActive' => (bool) ($m?->is_active ?? $u->getAttribute('membership_active')),
             'mustChangePassword' => $u->must_change_password, 'locked' => $u->isLocked(),

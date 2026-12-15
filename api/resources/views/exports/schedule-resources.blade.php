@@ -31,4 +31,5 @@
 @endif
 @endforeach
 <p class="muted">Máximo: personas o equipos que coinciden en un mismo día. Días: los de la explosión de insumos, repartidos en la duración de cada partida.</p>
+@include('exports.signatures')
 @endsection

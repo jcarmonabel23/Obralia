@@ -17,7 +17,7 @@ class ItemDetail extends Component
 
     public string $currency = 'USD';
 
-    public string $rateType = 'BCV';
+    public string $rateType = 'BCV'; // única tasa: la oficial
 
     /** Porcentajes de prueba (vacío = parámetro de la empresa). */
     public array $over = ['social_benefits_pct' => '', 'admin_pct' => '', 'utility_pct' => ''];

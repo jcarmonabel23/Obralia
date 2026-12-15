@@ -53,8 +53,8 @@ class CatalogSeeder extends Seeder
             ['PRC_UNITS', 'PRICES', 'Unidades', 'ruler-measure', '/precios/unidades', 'company', self::CRUD, 75],
 
             ['SETTINGS', null, 'Parámetros', 'settings', '/parametros', 'company', ['access'], 80],
-            ['SET_COMPANY', 'SETTINGS', 'Empresa', 'building', '/parametros/empresa', 'company', ['access', 'view', 'edit'], 81],
-            ['SET_PARAMETERS', 'SETTINGS', 'Parámetros, bonos y firmas', 'adjustments', '/parametros/generales', 'company', ['access', 'view', 'edit'], 82],
+            ['SET_COMPANY', 'SETTINGS', 'Empresa, logo y firmas', 'building', '/parametros/empresa', 'company', ['access', 'view', 'edit'], 81],
+            ['SET_PARAMETERS', 'SETTINGS', 'Parámetros y bonos', 'adjustments', '/parametros/generales', 'company', ['access', 'view', 'edit'], 82],
             ['SET_CURRENCIES', 'SETTINGS', 'Monedas y tasas', 'currency-dollar', '/parametros/tasas', 'global', ['access', 'view', 'view_all', 'add_new', 'approve', 'configure', 'download'], 83],
 
             ['ADMIN', null, 'Seguridad', 'shield-lock', '/seguridad', 'company', ['access'], 90],

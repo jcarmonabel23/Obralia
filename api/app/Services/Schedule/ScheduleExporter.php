@@ -4,7 +4,6 @@ namespace App\Services\Schedule;
 
 use App\Exceptions\ApiException;
 use App\Models\Project;
-use App\Models\Signature;
 use App\Support\Export\WritesDocuments;
 use DateTimeImmutable;
 use Symfony\Component\HttpFoundation\Response;
@@ -41,7 +40,6 @@ final class ScheduleExporter
                 'p' => $p, 'company' => $p->company, 'title' => self::TITLES[$doc], 'symbol' => $p->currency_code === 'USD' ? 'US$' : 'Bs.',
                 'd' => $data, 'labels' => $labels, 'unitName' => $unit === 'WEEK' ? 'Semana' : 'Mes',
                 'timeline' => $doc === 'gantt' ? $this->timeline($data['summary']['start'], $data['summary']['finish']) : null,
-                'signatures' => Signature::where('is_active', true)->orderBy('position')->limit(6)->get(),
             ], $name, 'landscape');
         }
 

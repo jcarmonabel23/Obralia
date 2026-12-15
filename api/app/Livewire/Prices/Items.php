@@ -27,7 +27,7 @@ class Items extends CrudPage
     protected function config(): array
     {
         return ['title' => 'Partidas y análisis de precios (APU)', 'entity' => 'Partida', 'module' => 'PRC_ITEMS', 'path' => 'prices/items',
-            'subtitle' => 'Abra una partida para ver su APU calculado en US$ o Bs. con la tasa BCV o paralela.'];
+            'subtitle' => 'Abra una partida para ver su APU calculado en US$ o Bs. con la tasa BCV.'];
     }
 
     protected function params(): array

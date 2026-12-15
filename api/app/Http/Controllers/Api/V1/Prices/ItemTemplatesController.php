@@ -103,12 +103,12 @@ class ItemTemplatesController extends CrudController
         return $this->show($request, $id);
     }
 
-    /** APU calculado: ?currency=USD|VES&rateType=BCV|PARALLEL&date=Y-m-d */
+    /** APU calculado: ?currency=USD|VES&rateType=BCV&date=Y-m-d */
     public function apu(Request $request, string $id): JsonResponse
     {
         $d = $request->validate([
             'currency' => ['sometimes', Rule::in(['USD', 'VES'])],
-            'rateType' => ['sometimes', Rule::in(['BCV', 'PARALLEL'])],
+            'rateType' => ['sometimes', Rule::in(['BCV'])],
             'date' => ['sometimes', 'date_format:Y-m-d'],
             'admin_pct' => ['sometimes', 'numeric', 'min:0', 'max:100'],
             'utility_pct' => ['sometimes', 'numeric', 'min:0', 'max:100'],

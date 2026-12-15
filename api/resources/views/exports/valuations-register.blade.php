@@ -26,4 +26,5 @@
   @endforeach
   </tbody>
 </table>
+@include('exports.signatures')
 @endsection

@@ -374,7 +374,7 @@ final class ValuationService
             $this->assertQuantities($p, $v);
             $rate = $this->rates->rateFor($v->rate_type, $v->valuation_date->toDateString());
             if (! $rate) {
-                throw ApiException::conflict('NO_RATE', 'No hay tasa '.($v->rate_type === 'BCV' ? 'BCV' : 'paralela').' aprobada para el '.$v->valuation_date->format('d/m/Y').'. Cárguela antes de aprobar.');
+                throw ApiException::conflict('NO_RATE', 'No hay tasa BCV aprobada para el '.$v->valuation_date->format('d/m/Y').'. Cárguela antes de aprobar.');
             }
             $this->recompute($p, $v);
             $v->update(['status' => 'APPROVED', 'approved_by' => $me, 'approved_at' => now(), 'rate' => $rate->rate, 'rate_date' => $rate->rate_date]);

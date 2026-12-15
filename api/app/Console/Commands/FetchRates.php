@@ -9,7 +9,7 @@ class FetchRates extends Command
 {
     protected $signature = 'obralia:fetch-rates';
 
-    protected $description = 'Consulta las tasas BCV y paralela y las registra';
+    protected $description = 'Consulta la tasa oficial BCV y la registra';
 
     public function handle(RateService $rates): int
     {

@@ -68,7 +68,7 @@ class ProjectsController extends CrudController
             'budget_date' => ['sometimes', 'required', 'date_format:Y-m-d'],
             'price_book_id' => ['nullable', 'uuid', Rule::exists('price_books', 'id')],
             'currency_code' => ['sometimes', Rule::in(['USD', 'VES'])],
-            'rate_type' => ['sometimes', Rule::in(['BCV', 'PARALLEL'])],
+            'rate_type' => ['sometimes', Rule::in(['BCV'])],
             'social_benefits_pct' => $pct(2000),
             'admin_pct' => $pct(100),
             'utility_pct' => $pct(100),

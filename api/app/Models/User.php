@@ -15,7 +15,7 @@ class User extends Authenticatable
 
     protected $fillable = [
         'name', 'email', 'id_number', 'phone', 'position', 'password', 'must_change_password',
-        'password_changed_at', 'is_platform_admin', 'is_active', 'failed_attempts', 'locked_until',
+        'password_changed_at', 'is_platform_admin', 'is_active', 'otp_enabled', 'failed_attempts', 'locked_until',
         'last_login_at', 'last_login_ip', 'preferences',
     ];
 
@@ -28,6 +28,7 @@ class User extends Authenticatable
             'must_change_password' => 'boolean',
             'is_platform_admin' => 'boolean',
             'is_active' => 'boolean',
+            'otp_enabled' => 'boolean',
             'password_changed_at' => 'datetime',
             'locked_until' => 'datetime',
             'last_login_at' => 'datetime',

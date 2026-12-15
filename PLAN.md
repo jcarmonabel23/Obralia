@@ -5,7 +5,7 @@ cronograma, valuaciones, reconsideraciones de precios y cierre de obra), constru
 independiente**: no comparte código, dependencias ni servicios con FabriHub ni con otros sistemas.
 
 - Nombre: **Obralia**.
-- Multimoneda: **USD** y **Bolívar (VES)** con tasas **BCV (oficial)** y **paralela**, con histórico.
+- Multimoneda: **USD** y **Bolívar (VES)** con la tasa oficial **BCV**, con histórico (la paralela se retiró el 15/12/2026).
 - **Multiempresa** desde el inicio: cada usuario elige la constructora con la que trabaja y sus permisos dependen de ella.
 - Rama de desarrollo: `dev` → `qa` → `main`.
 
@@ -51,7 +51,7 @@ Una aplicación Laravel (`api/`) que sirve la interfaz web y la API REST, con su
 | Nivel | Implementación en Laravel |
 |---|---|
 | **1. Identidad** | Login email + contraseña (bcrypt 12). Política: ≥10 caracteres, mayúscula, número y símbolo. **Cambio obligatorio** en el primer ingreso. `users_passwords_history`: no reutilizar las últimas 5 |
-| **2. Segundo factor** | **OTP de 6 dígitos por correo**, guardado hasheado, vence a los 5 min, 3 intentos (`users_otp`) |
+| **2. Segundo factor** | **OTP de 6 dígitos por correo**, guardado hasheado, vence a los 5 min, 3 intentos (`users_otp`). Activo por defecto; se puede desactivar por usuario (`users.otp_enabled`), queda en la bitácora |
 | **3. Sesión** | Interfaz web: sesión de Laravel (cookie httpOnly, regenerada al ingresar) enlazada a una fila de `user_sessions`. API: token de acceso opaco de 15 min (solo en memoria del navegador) + token de refresh rotativo de 8 h en cookie `httpOnly; SameSite=Strict` limitada a `/api/v1/auth`. Ambos se guardan hasheados (SHA-256). Reutilizar un refresh ya rotado revoca la sesión (robo). Cierre por inactividad (30 min), "cerrar todas las sesiones" y revocación por sesión |
 | **4. Fuerza bruta** | 5 intentos fallidos bloquean la cuenta 15 min. `RateLimiter` por IP en `/login`, `/otp`, `/forgot-password`. Todo en `users_auth_history` (IP, user-agent, trace_id) |
 | **5. RBAC por módulo y por empresa** | `catalogs_modules` (árbol módulo → pantalla), `catalogs_permissions` (slugs `access, view, view_all, add_new, edit, delete, download, import, approve, close, configure`), `catalogs_roles.permissions` y `users_modules(role_ids[], permissions[])`. **Permisos efectivos = unión de roles + extras**, resueltos al iniciar sesión y cacheados. Las asignaciones (`user_modules`) son **por empresa**: un usuario puede ser presupuestista en una constructora y consulta en otra. Administrador de empresa = todos los permisos de su empresa; administrador de plataforma = todo. Backend: middleware `module:PRC_INPUTS,edit` en cada ruta. Interfaz web: menú filtrado, `Ui::can()` en las vistas y permiso de cada acción de Livewire; ocultar no basta, autoriza el servidor |
@@ -68,8 +68,8 @@ por el contratante), `ACCOUNTANT` (administración: tasas, anticipos, retencione
 
 ## 4. Multimoneda USD / VES
 
-1. **Catálogos:** `currencies` (USD, VES) y `exchange_rates(rate_date, rate_type BCV|PARALLEL, rate NUMERIC(20,8) Bs. por US$,
-   source BCV|DOLARAPI|MANUAL, status, approved_by)`. El programador consulta BCV y DolarApi (oficial y paralela)
+1. **Catálogos:** `currencies` (USD, VES) y `exchange_rates(rate_date, rate_type BCV, rate NUMERIC(20,8) Bs. por US$,
+   source BCV|DOLARAPI|MANUAL, status, approved_by)`. El programador consulta el BCV (y DolarApi, solo la oficial, de respaldo)
    a las 08:30, 13:30 y 17:30; si falla se carga a mano y la aprueba otro usuario (segregación de funciones).
 2. **Cada precio guarda su moneda de origen:** un insumo puede cotizarse en USD (cemento importado) o en
    VES (mano de obra por tabulador). `price NUMERIC(20,4)` + `currency_id`.
@@ -97,7 +97,7 @@ por el contratante), `ACCOUNTANT` (administración: tasas, anticipos, retencione
 | `VALUATIONS` | `VAL_VALUATIONS`, `VAL_ADVANCES` (anticipos y amortización), `VAL_DEDUCTIONS` (retenciones/deducciones de carátula) | Valuaciones, carátula, valuación final |
 | `ESCALATION` (Reconsideraciones) | `ESC_POLYNOMIAL` (fórmula polinómica por índices), `ESC_INPUTS` (por variación de precios de insumos), `ESC_EXCHANGE` (por diferencial cambiario) | Reconsideración de precios (Decreto 1.417), incidencia por familias |
 | `CLOSING` | `CLS_CLOSING` (cuadro de cierre, liquidación, acta de terminación) | Cierre de obra |
-| `SETTINGS` | `SET_COMPANY`, `SET_PARAMETERS` (horas/día, firmas, FCAS, bonos, % indirectos por defecto, IVA), `SET_CURRENCIES` (monedas y tasas), `SET_COST_STRUCTURES` (estructura estándar y estructura tipo Industria Petrolera), `SET_SEQUENCES` | Parámetros de la empresa, firmas, moneda, costos indirectos, estructuras de costo |
+| `SETTINGS` | `SET_COMPANY`, `SET_PARAMETERS` (horas/día, FCAS, bonos, % indirectos por defecto, IVA), `SET_CURRENCIES` (monedas y tasas), `SET_COST_STRUCTURES` (estructura estándar y estructura tipo Industria Petrolera), `SET_SEQUENCES` | Parámetros de la empresa, firmas, moneda, costos indirectos, estructuras de costo |
 | `ADMIN` | `ADM_USERS`, `ADM_ROLES`, `ADM_MODULES`, `ADM_COMPANIES`, `ADM_AUDIT`, `ADM_METRICS` | Nuevo (seguridad y administración) |
 
 ## 6. Modelo de datos (resumen)
@@ -149,7 +149,7 @@ api/routes/web.php      rutas en español con el middleware module:CÓDIGO,acces
 
 Paleta propia ocre/terracota, Inter, modo claro/oscuro. La ficha de partida muestra el APU
 (materiales / equipos / mano de obra, prestaciones, bonos, administración y utilidad) y permite
-recalcularlo al vuelo en US$ o Bs. con tasa BCV o paralela y con porcentajes alternos. Búsqueda dinámica
+recalcularlo al vuelo en US$ o Bs. con la tasa BCV y con porcentajes alternos. Búsqueda dinámica
 por prefijo y con `*` para "contiene".
 
 ## 8. Plan por fases
@@ -158,7 +158,7 @@ por prefijo y con `*` para "contiene".
 |---|---|---|
 | **0. Base** | Proyectos `api/` y `web/` independientes, Docker Compose, roles de BD, `.env.example`, health check, respaldos | ✅ Terminada |
 | **1. Seguridad + multiempresa** | Login + OTP + cambio obligatorio, política y bloqueo, tokens con rotación, RBAC por módulo **y por empresa**, RLS, selector de empresa, administración de usuarios/roles/módulos/empresas, auditoría y trazas | ✅ Terminada |
-| **2. Parámetros y monedas** | Datos de empresa, parámetros de cálculo, bonos, firmas, correlativos; USD/VES, tasas **BCV y paralela** (consulta automática 3 veces al día + carga manual con aprobación por otro usuario), conversor | ✅ Terminada |
+| **2. Parámetros y monedas** | Datos de empresa, parámetros de cálculo, bonos, firmas, correlativos; USD/VES, tasa **BCV** (consulta automática 3 veces al día + carga manual con aprobación por otro usuario), conversor | ✅ Terminada |
 | **3. Base de precios** | Bases de precios, unidades, familias e índices, insumos con historial y ajuste porcentual, partidas con APU editable en US$/Bs. | ✅ Terminada |
 | **4. Obras y presupuesto** | Datos de la obra, presupuesto con APU, operaciones del presupuesto (recalcular, proteger, reordenar, renumerar, precio asumido, recálculo inverso), resumen, explosión de insumos, PDF/Excel | ✅ Terminada |
 | **5. Migración de datos** | Importar bases y obras de otro sistema | Retirada (14/12/2026): las bases y las obras se cargan en Obralia |
@@ -178,8 +178,8 @@ por prefijo y con `*` para "contiene".
 2. **API REST propia** (`api/`, Laravel) para cualquier cliente. La SPA separada (`web/`) se reemplazó en la fase 12 por la
    interfaz Blade + Livewire en la misma aplicación (decisión 21).
 3. **Multiempresa desde el inicio**, con permisos atados a la empresa activa y tres empresas de prueba.
-4. **Tasas BCV y paralela:** BCV desde bcv.org.ve (la imagen incluye el certificado intermedio que su servidor
-   no envía) y paralela/oficial desde ve.dolarapi.com; cargas manuales con segregación de funciones.
+4. **Solo tasa BCV** (la paralela se retiró el 15/12/2026): desde bcv.org.ve (la imagen incluye el certificado
+   intermedio que su servidor no envía), con ve.dolarapi.com (oficial) de respaldo; cargas manuales con segregación de funciones.
 5. **Sin importación de otros sistemas** (decidido el 14/12/2026): las bases de precios y las obras se cargan en
    Obralia. Los datos de prueba usan una base de precios de referencia propia.
 6. **Insumos propios de la obra (fase 4):** cada obra tiene su copia de los insumos (`project_inputs`) con un solo
@@ -241,3 +241,8 @@ por prefijo y con `*` para "contiene".
     (editar, aprobar…). La API REST se mantiene para otros clientes. Terminada la migración (12.9) se retiró `web/`: la aplicación
     se publica en el 8088. Solo se confía en `X-Forwarded-*` si se define `TRUSTED_PROXIES` (proxy inverso con TLS);
     `AUTH_COOKIE_SECURE` marca como seguras la cookie de refresh y la de sesión web.
+22. **Antes de producción (15/12/2026):** el código de verificación se puede desactivar por usuario (si trabaja en varias
+    empresas, solo lo cambia el administrador de la plataforma). Cada empresa tiene logo (tabla `company_logos`,
+    re-codificado como PNG para no guardar el archivo original) con la opción de mostrarlo en los reportes, y tres firmas
+    fijas: elaborado, revisado y aprobado por (nombre y CIV), impresas en todos los PDF. Se retiró la tasa paralela:
+    solo se usa la BCV.

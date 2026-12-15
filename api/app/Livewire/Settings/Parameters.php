@@ -6,7 +6,7 @@ use App\Livewire\Component;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Url;
 
-/** Parámetros de cálculo, bonos y firmas. Las claves con punto se guardan con "__" (Livewire anida los puntos). */
+/** Parámetros de cálculo y bonos. Las claves con punto se guardan con "__" (Livewire anida los puntos). */
 class Parameters extends Component
 {
     #[Url(except: 'params')]

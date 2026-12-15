@@ -1,6 +1,6 @@
 @php $STATUS = ['PENDING' => ['Pendiente', 'yellow'], 'APPROVED' => ['Aprobada', 'teal'], 'REJECTED' => ['Rechazada', 'gray']]; @endphp
 <div>
-  <x-page-header title="Monedas y tasas de cambio" subtitle="Bolívares por 1 US$. Las tasas son comunes a todas las empresas; las automáticas vienen del BCV y DolarApi (paralela), las manuales requieren aprobación de otro usuario.">
+  <x-page-header title="Monedas y tasas de cambio" subtitle="Bolívares por 1 US$. Las tasas son comunes a todas las empresas; solo se usa la tasa oficial BCV. Las automáticas vienen del BCV (con DolarApi de respaldo); las manuales requieren aprobación de otro usuario.">
     @if (Ui::can('SET_CURRENCIES', 'configure'))
       <button type="button" class="btn btn-light" wire:click="fetchNow" wire:loading.attr="disabled" wire:target="fetchNow">{!! Ui::icon('cloud-download', 16) !!} <span wire:loading.remove wire:target="fetchNow">Consultar ahora</span><span wire:loading wire:target="fetchNow">Consultando…</span></button>
     @endif
@@ -10,7 +10,7 @@
   </x-page-header>
 
   <div class="mb-4 grid gap-3 sm:grid-cols-2">
-    @foreach (['BCV', 'PARALLEL'] as $t)
+    @foreach (['BCV'] as $t)
       @php $r = $latest[$t] ?? null; @endphp
       <div class="card">
         <div class="font-semibold">Vigente {{ Ui::RATE_LABEL[$t] }}</div>
@@ -27,23 +27,17 @@
 
   @if ($tab === 'rates')
     <div class="mb-3 flex flex-wrap gap-3">
-      <div class="flex rounded-md bg-zinc-100 p-0.5 text-sm dark:bg-zinc-700">
-        @foreach (['' => 'Todas', 'BCV' => 'BCV', 'PARALLEL' => 'Paralela'] as $v => $l)
-          <button type="button" wire:click="$set('type', '{{ $v }}')" class="rounded px-3 py-1 {{ $type === $v ? 'bg-white shadow-sm dark:bg-zinc-900' : 'dimmed' }}">{{ $l }}</button>
-        @endforeach
-      </div>
       <select wire:model.live="status" class="input w-40" aria-label="Estado">
         <option value="">Estado</option><option value="PENDING">Pendientes</option><option value="APPROVED">Aprobadas</option><option value="REJECTED">Rechazadas</option>
       </select>
     </div>
     <div class="card overflow-x-auto p-0">
       <table class="tbl min-w-[720px]">
-        <thead><tr><th>Fecha valor</th><th>Tipo</th><th class="num">Bs. por US$</th><th>Fuente</th><th>Estado</th><th class="hidden md:table-cell">Registrada por</th><th class="hidden lg:table-cell">Aprobada</th><th></th></tr></thead>
+        <thead><tr><th>Fecha valor</th><th class="num">Bs. por US$</th><th>Fuente</th><th>Estado</th><th class="hidden md:table-cell">Registrada por</th><th class="hidden lg:table-cell">Aprobada</th><th></th></tr></thead>
         <tbody>
           @forelse ($list['data'] ?? [] as $r)
             <tr wire:key="rt-{{ $r['id'] }}">
               <td>{{ Ui::date($r['date']) }}</td>
-              <td><x-badge :color="$r['type'] === 'BCV' ? 'ocre' : 'gray'">{{ Ui::RATE_LABEL[$r['type']] }}</x-badge></td>
               <td class="num">{{ Ui::num($r['rate'], 4) }}</td>
               <td>{{ $r['source'] }}</td>
               <td><x-badge :color="$STATUS[$r['status']][1]">{{ $STATUS[$r['status']][0] }}</x-badge></td>
@@ -57,7 +51,7 @@
               </td>
             </tr>
           @empty
-            <x-empty :cols="8" />
+            <x-empty :cols="7" />
           @endforelse
         </tbody>
       </table>
@@ -78,14 +72,9 @@
     </div>
   @endif
 
-  <x-modal wire:model="manual" title="Registrar tasa manual" width="max-w-md">
+  <x-modal wire:model="manual" title="Registrar tasa BCV manual" width="max-w-md">
     <form wire:submit="saveManual" id="manual-rate" class="space-y-3">
       <x-field label="Fecha valor" for="mr-date" error="new.date"><input id="mr-date" type="date" wire:model="new.date" class="input"></x-field>
-      <div class="flex rounded-md bg-zinc-100 p-0.5 text-sm dark:bg-zinc-700">
-        @foreach (['BCV' => 'BCV', 'PARALLEL' => 'Paralela'] as $v => $l)
-          <label class="flex-1 cursor-pointer rounded px-3 py-1 text-center has-[:checked]:bg-white has-[:checked]:shadow-sm dark:has-[:checked]:bg-zinc-900"><input type="radio" class="sr-only" value="{{ $v }}" wire:model="new.type">{{ $l }}</label>
-        @endforeach
-      </div>
       <x-field label="Bolívares por 1 US$" for="mr-rate" error="new.rate"><input id="mr-rate" type="number" step="any" min="0" wire:model="new.rate" class="input num"></x-field>
       <x-field label="Observación / fuente" for="mr-notes" error="new.notes"><input id="mr-notes" wire:model="new.notes" class="input"></x-field>
     </form>

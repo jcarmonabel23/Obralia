@@ -6,7 +6,7 @@ namespace App\Services\Rates;
 final class RateQuote
 {
     public function __construct(
-        public readonly string $type,    // BCV | PARALLEL
+        public readonly string $type,    // BCV
         public readonly string $rate,    // decimal como texto
         public readonly string $date,    // Y-m-d (fecha valor)
         public readonly string $source,  // BCV | DOLARAPI

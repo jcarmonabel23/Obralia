@@ -40,18 +40,8 @@
       </div>
 
       <div class="flex items-center gap-2">
-        <div class="hidden items-center gap-1.5 md:flex">
-          @foreach (['BCV', 'PARALLEL'] as $t)
-            @php $r = $rates[$t] ?? null; @endphp
-            <form method="POST" action="{{ route('prefs') }}">
-              @csrf <input type="hidden" name="rateType" value="{{ $t }}">
-              <button type="submit" title="{{ $r ? 'Fecha valor '.Ui::date($r['date']).' · fuente '.$r['source'] : 'Sin tasa registrada' }}"
-                class="rounded-sm px-2 py-1 text-xs font-semibold {{ $prefs['rateType'] === $t ? ($t === 'BCV' ? 'bg-ocre-700 text-white' : 'bg-piedra-600 text-white') : ($t === 'BCV' ? 'bg-ocre-50 text-ocre-800 dark:bg-ocre-900/40 dark:text-ocre-200' : 'bg-piedra-100 text-piedra-900 dark:bg-zinc-700 dark:text-zinc-200') }}">
-                {{ Ui::RATE_LABEL[$t] }}: {{ $r ? 'Bs. '.Ui::num($r['rate'], 2) : '—' }}
-              </button>
-            </form>
-          @endforeach
-        </div>
+        @php $r = $rates['BCV'] ?? null; @endphp
+        <span class="hidden rounded-sm bg-ocre-50 px-2 py-1 text-xs font-semibold text-ocre-800 md:inline dark:bg-ocre-900/40 dark:text-ocre-200" title="{{ $r ? 'Fecha valor '.Ui::date($r['date']).' · fuente '.$r['source'] : 'Sin tasa registrada' }}">BCV: {{ $r ? 'Bs. '.Ui::num($r['rate'], 2) : '—' }}</span>
         <form method="POST" action="{{ route('prefs') }}" class="flex rounded-md bg-zinc-100 p-0.5 text-xs dark:bg-zinc-700" aria-label="Moneda de visualización">
           @csrf
           @foreach (['USD' => 'US$', 'VES' => 'Bs.'] as $cur => $lbl)

@@ -26,4 +26,5 @@
   </tbody>
 </table>
 <p class="muted">{{ $summary['projects'] }} obras · {{ $summary['behind'] }} atrasadas (más de {{ \App\Services\Dashboard\PortfolioService::BEHIND_POINTS }} puntos bajo lo programado) · {{ $summary['overdue'] }} con plazo vencido · {{ $summary['pending'] }} documentos por aprobar.</p>
+@include('exports.signatures')
 @endsection

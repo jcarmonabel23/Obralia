@@ -117,26 +117,24 @@
     </div>
   @endif
 
-  <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-    @foreach (['BCV', 'PARALLEL'] as $t)
+  <div class="grid gap-4 sm:grid-cols-2">
+    @foreach (['BCV'] as $t)
       @php $r = $rates[$t] ?? null; @endphp
       <div class="card">
-        <div class="flex items-center justify-between"><b>Tasa {{ Ui::RATE_LABEL[$t] }}</b>@if ($r){!! Ui::badge($r['source'], $t === 'BCV' ? 'ocre' : 'gray') !!}@endif</div>
+        <div class="flex items-center justify-between"><b>Tasa oficial BCV</b>@if ($r){!! Ui::badge($r['source'], 'ocre') !!}@endif</div>
         <div class="mt-1 text-3xl font-bold">{{ $r ? 'Bs. '.Ui::num($r['rate'], 4) : '—' }}</div>
         <div class="text-sm dimmed">{{ $r ? 'por 1 US$ · fecha valor '.Ui::date($r['date']) : 'Sin tasa registrada' }}</div>
       </div>
     @endforeach
-    <div class="card" x-data="{ amount: 100, dir: 'USD', type: 'BCV', rates: @js(['BCV' => isset($rates['BCV']['rate']) ? (float) $rates['BCV']['rate'] : null, 'PARALLEL' => isset($rates['PARALLEL']['rate']) ? (float) $rates['PARALLEL']['rate'] : null]),
-        get result() { const r = this.rates[this.type]; if (!r) return null; const n = Number(this.amount) || 0; return this.dir === 'USD' ? n * r : n / r; },
+    <div class="card" x-data="{ amount: 100, dir: 'USD', rate: @js(isset($rates['BCV']['rate']) ? (float) $rates['BCV']['rate'] : null),
+        get result() { const r = this.rate; if (!r) return null; const n = Number(this.amount) || 0; return this.dir === 'USD' ? n * r : n / r; },
         fmt(v) { return v.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); } }">
       <b class="mb-1.5 block">Conversor</b>
       <div class="mb-2 flex flex-wrap gap-2 text-xs">
         <div class="flex rounded-md bg-zinc-100 p-0.5 dark:bg-zinc-700">
           <template x-for="o in [['USD', 'US$ → Bs.'], ['VES', 'Bs. → US$']]"><button type="button" class="rounded px-3 py-1" :class="dir === o[0] ? 'bg-white shadow-sm dark:bg-zinc-900' : 'dimmed'" @click="dir = o[0]" x-text="o[1]"></button></template>
         </div>
-        <div class="flex rounded-md bg-zinc-100 p-0.5 dark:bg-zinc-700">
-          <template x-for="o in [['BCV', 'BCV'], ['PARALLEL', 'Paralela']]"><button type="button" class="rounded px-3 py-1" :class="type === o[0] ? 'bg-white shadow-sm dark:bg-zinc-900' : 'dimmed'" @click="type = o[0]" x-text="o[1]"></button></template>
-        </div>
+        <span class="self-center dimmed">Tasa BCV</span>
       </div>
       <input type="number" step="any" min="0" class="input num" aria-label="Monto" x-model="amount">
       <div class="mt-1.5 text-2xl font-bold" x-text="result === null ? 'Sin tasa' : (dir === 'USD' ? 'Bs. ' : 'US$ ') + fmt(result)"></div>

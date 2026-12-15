@@ -1,8 +1,9 @@
 # Obralia API: PHP 8.4-FPM + nginx en una sola imagen (proyecto independiente).
 FROM php:8.4-fpm-alpine AS base
-RUN apk add --no-cache nginx icu-libs libzip libpq postgresql-client tzdata \
- && apk add --no-cache --virtual .build $PHPIZE_DEPS icu-dev libzip-dev postgresql-dev linux-headers \
- && docker-php-ext-install -j"$(nproc)" pdo_pgsql pgsql bcmath intl zip opcache pcntl \
+RUN apk add --no-cache nginx icu-libs libzip libpq libpng libjpeg-turbo postgresql-client tzdata \
+ && apk add --no-cache --virtual .build $PHPIZE_DEPS icu-dev libzip-dev postgresql-dev linux-headers libpng-dev libjpeg-turbo-dev \
+ && docker-php-ext-configure gd --with-jpeg \
+ && docker-php-ext-install -j"$(nproc)" pdo_pgsql pgsql bcmath intl zip opcache pcntl gd \
  && apk del .build
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 COPY docker/php.ini /usr/local/etc/php/conf.d/obralia.ini

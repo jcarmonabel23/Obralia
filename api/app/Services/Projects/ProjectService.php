@@ -53,7 +53,7 @@ final class ProjectService
             $p = new Project($data + [
                 'budget_date' => now()->toDateString(),
                 'currency_code' => $this->params->get('currency.contract_default', 'USD'),
-                'rate_type' => $this->params->get('currency.rate_type_default', 'BCV'),
+                'rate_type' => 'BCV',
             ] + $this->companyDefaults());
             $this->freezeRate($p);
             $p->save();

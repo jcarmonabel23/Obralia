@@ -9,7 +9,7 @@ use Brick\Math\RoundingMode;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Tasas VES/USD (BCV y paralela) y conversión de montos.
+ * Tasa oficial VES/USD (BCV) y conversión de montos.
  *
  * - Automáticas: se consultan los proveedores en orden; la primera fuente que entrega un tipo gana
  *   (BCV oficial tiene prioridad sobre la oficial de DolarApi). Quedan APPROVED.
@@ -114,7 +114,7 @@ final class RateService
     public function latest(): array
     {
         $out = [];
-        foreach (['BCV', 'PARALLEL'] as $t) {
+        foreach (['BCV'] as $t) {
             $r = $this->rateFor($t);
             $out[$t] = $r ? ['rate' => $r->rate, 'date' => $r->rate_date->toDateString(), 'source' => $r->source] : null;
         }
@@ -133,7 +133,7 @@ final class RateService
         }
         $rate = $this->rateFor($type, $date);
         if (! $rate) {
-            throw ApiException::unprocessable('RATE_MISSING', 'No hay tasa '.($type === 'BCV' ? 'BCV' : 'paralela').' registrada para la fecha '.($date ?? now()->toDateString()).'.');
+            throw ApiException::unprocessable('RATE_MISSING', 'No hay tasa BCV registrada para la fecha '.($date ?? now()->toDateString()).'.');
         }
         $r = BigDecimal::of($rate->rate);
         if ($from === 'USD' && $to === 'VES') {

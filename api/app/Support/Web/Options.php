@@ -15,7 +15,7 @@ final class Options
         'FINISHED' => ['Terminada', 'gray'], 'CANCELLED' => ['Cancelada', 'red'],
     ];
 
-    public const RATE_TYPE = ['BCV' => 'Oficial BCV', 'PARALLEL' => 'Paralela'];
+    public const RATE_TYPE = ['BCV' => 'Oficial BCV'];
 
     public static function projectStatus(): array
     {

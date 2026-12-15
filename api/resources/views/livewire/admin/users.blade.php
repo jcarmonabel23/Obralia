@@ -28,6 +28,7 @@
               @if (! $u['isActive'] || ! $u['membershipActive'])<x-badge>Inactivo</x-badge>@else<x-badge color="teal">Activo</x-badge>@endif
               @if ($u['locked'])<x-badge color="red">Bloqueado</x-badge>@endif
               @if ($u['mustChangePassword'])<x-badge color="yellow">Cambio de clave</x-badge>@endif
+              @if (! ($u['otpEnabled'] ?? true))<x-badge color="orange">Sin código</x-badge>@endif
             </td>
             <td class="hidden lg:table-cell">{{ Ui::dateTime($u['lastLoginAt']) }}</td>
           </tr>
@@ -137,6 +138,11 @@
           <form wire:submit="saveProfile">
             @include('partials.fields', ['fields' => $fields, 'values' => $form, 'editing' => true])
             <label class="mt-3 inline-flex items-center gap-2 text-sm"><input type="checkbox" wire:model="form.isActive" class="h-4 w-4 accent-ocre-700" @disabled($detail['id'] === $me)> Usuario activo</label>
+            <div class="mt-3 rounded-md border border-zinc-200 p-3 dark:border-zinc-700">
+              <label class="inline-flex items-center gap-2 text-sm"><input type="checkbox" wire:model="form.otpEnabled" class="h-4 w-4 accent-ocre-700" @disabled(! $edit || ($detail['otherCompanies'] && ! $platform))> Pedir código de verificación al ingresar</label>
+              <p class="mt-1 text-xs dimmed">Con la opción activa, al ingresar se envía un código de 6 dígitos al correo del usuario. Sin ella, entra solo con su contraseña: es menos seguro.@if ($detail['otherCompanies'] && ! $platform) Como también trabaja en otras empresas, solo la cambia el administrador de la plataforma.@endif</p>
+              @error('form.otpEnabled')<div class="field-error">{{ $message }}</div>@enderror
+            </div>
             @if ($edit)<div class="mt-3 flex justify-end"><button type="submit" class="btn btn-primary">Guardar</button></div>@endif
           </form>
         @else

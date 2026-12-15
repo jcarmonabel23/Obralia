@@ -5,7 +5,6 @@ namespace App\Services\Valuations;
 use App\Models\ChangeOrder;
 use App\Models\Escalation;
 use App\Models\Project;
-use App\Models\Signature;
 use App\Models\Valuation;
 use App\Support\Export\WritesDocuments;
 use Symfony\Component\HttpFoundation\Response;
@@ -26,7 +25,6 @@ final class ValuationExporter
     {
         return [
             'p' => $p, 'company' => $p->company, 'symbol' => $p->currency_code === 'USD' ? 'US$' : 'Bs.',
-            'signatures' => Signature::where('is_active', true)->orderBy('position')->limit(6)->get(),
             'bases' => ValuationService::DEDUCTION_BASES,
         ];
     }

@@ -27,7 +27,7 @@
   @endif
 </table>
 @if($eq)
-<p class="muted r" style="font-size:7.5px">Equivalente: {{ $eq['currency'] === 'USD' ? 'US$' : 'Bs.' }} {{ $n($vat ? $eq['total'] : $eq['subtotal']) }} a la tasa {{ $eq['rateType'] === 'BCV' ? 'BCV' : 'paralela' }} de Bs. {{ $n($eq['rate'], 4) }} por US$, fecha valor {{ \Illuminate\Support\Carbon::parse($eq['rateDate'])->format('d/m/Y') }}.</p>
+<p class="muted r" style="font-size:7.5px">Equivalente: {{ $eq['currency'] === 'USD' ? 'US$' : 'Bs.' }} {{ $n($vat ? $eq['total'] : $eq['subtotal']) }} a la tasa BCV de Bs. {{ $n($eq['rate'], 4) }} por US$, fecha valor {{ \Illuminate\Support\Carbon::parse($eq['rateDate'])->format('d/m/Y') }}.</p>
 @endif
 @include('exports.signatures')
 @endsection

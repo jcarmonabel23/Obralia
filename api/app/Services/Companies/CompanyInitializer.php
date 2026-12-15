@@ -25,7 +25,7 @@ final class CompanyInitializer
             foreach (self::UNITS as $code => $name) {
                 Unit::firstOrCreate(['code' => $code], ['name' => $name]);
             }
-            foreach ([[1, 'Elaborado por'], [2, 'Revisado por'], [3, 'Aprobado por']] as [$pos, $title]) {
+            foreach (\App\Support\Export\Branding::ROLES as $pos => $title) {
                 Signature::firstOrCreate(['position' => $pos], ['title' => $title]);
             }
             Bonus::firstOrCreate(['code' => 'ALIM'], [

@@ -29,8 +29,6 @@ final class ParameterCatalog
             // Moneda
             ['key' => 'currency.contract_default', 'group' => 'Moneda', 'label' => 'Moneda de contrato por defecto', 'type' => 'select', 'default' => 'USD',
                 'options' => [['value' => 'USD', 'label' => 'Dólar (USD)'], ['value' => 'VES', 'label' => 'Bolívar (VES)']]],
-            ['key' => 'currency.rate_type_default', 'group' => 'Moneda', 'label' => 'Tasa de cambio por defecto', 'type' => 'select', 'default' => 'BCV',
-                'options' => [['value' => 'BCV', 'label' => 'Oficial BCV'], ['value' => 'PARALLEL', 'label' => 'Paralela']]],
             ['key' => 'currency.show_secondary', 'group' => 'Moneda', 'label' => 'Mostrar el equivalente en la otra moneda', 'type' => 'bool', 'default' => true],
         ];
     }

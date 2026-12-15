@@ -1,7 +1,7 @@
 # Obralia
 
 Sistema web de presupuesto y control de obras, multiempresa y multimoneda
-(US$ / Bs. con tasas BCV y paralela). Plan y decisiones: [PLAN.md](PLAN.md).
+(US$ / Bs. con la tasa oficial BCV). Plan y decisiones: [PLAN.md](PLAN.md).
 
 | Carpeta | Qué es |
 |---|---|
@@ -26,7 +26,18 @@ docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build
 ### Datos de prueba (`SEED_DEMO=true`)
 
 Contraseña de todos los usuarios demo: `Obralia*Demo2026` (no exigen cambio; **solo para pruebas**).
-El código OTP llega a Mailpit.
+El código de verificación (OTP) llega a Mailpit.
+
+### Opciones de la empresa y de los usuarios
+
+- **Código de verificación:** por defecto se pide al ingresar. En *Seguridad → Usuarios → Datos* se puede desactivar
+  para un usuario (entra solo con su contraseña). Si el usuario trabaja en varias empresas, solo lo cambia el
+  administrador de la plataforma. Cada cambio queda en la bitácora de accesos.
+- **Logo y firmas** (*Parámetros → Datos de la empresa*): logo PNG o JPG (se re-codifica y se reduce a 600 × 240 px)
+  con la opción de mostrarlo en los reportes, y las firmas de *Elaborado*, *Revisado* y *Aprobado por* (nombre y CIV).
+  Se imprimen en el encabezado y al pie de todos los PDF.
+- **Tasa de cambio:** solo la oficial BCV (consulta automática al BCV, con DolarApi de respaldo, o carga manual aprobada
+  por otro usuario).
 
 | Usuario | Constructora Ávila | Obras del Lago | Ingeniería Orinoco |
 |---|---|---|---|

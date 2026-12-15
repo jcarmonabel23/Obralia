@@ -18,4 +18,5 @@
 @endif
 @endforeach
 <p class="muted">Cantidades para ejecutar toda la obra. Los materiales incluyen desperdicio. La mano de obra va a salario base, sin prestaciones ni bonos.</p>
+@include('exports.signatures')
 @endsection

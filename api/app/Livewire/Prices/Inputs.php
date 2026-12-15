@@ -54,7 +54,7 @@ class Inputs extends CrudPage
         $p = Ui::prefs();
 
         return ['title' => 'Insumos · '.Ui::INPUT_TYPE[$this->type], 'entity' => 'Insumo', 'module' => 'PRC_INPUTS', 'path' => 'prices/inputs',
-            'subtitle' => 'Precios mostrados en '.($p['currency'] === 'USD' ? 'dólares' : 'bolívares').' con tasa '.($p['rateType'] === 'BCV' ? 'BCV' : 'paralela').'; el precio original se conserva en su moneda.'];
+            'subtitle' => 'Precios mostrados en '.($p['currency'] === 'USD' ? 'dólares' : 'bolívares').' con tasa BCV; el precio original se conserva en su moneda.'];
     }
 
     protected function params(): array

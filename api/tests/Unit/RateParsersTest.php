@@ -40,9 +40,9 @@ class RateParsersTest extends TestCase
             ['fuente' => 'paralelo', 'nombre' => 'Paralelo', 'promedio' => 1084.47011, 'fechaActualizacion' => '2026-12-14T15:00:00.000Z'],
             ['fuente' => 'bitcoin', 'promedio' => 1],
         ]);
-        $this->assertCount(2, $quotes);
-        $this->assertSame(['BCV', 'PARALLEL'], [$quotes[0]->type, $quotes[1]->type]);
-        $this->assertSame('1084.47011000', $quotes[1]->rate);
+        $this->assertCount(1, $quotes); // la paralela se ignora: solo se usa la tasa oficial
+        $this->assertSame('BCV', $quotes[0]->type);
+        $this->assertSame('939.55810000', $quotes[0]->rate);
         $this->assertSame('2026-12-14', $quotes[0]->date); // 21:00 UTC = 17:00 Caracas
     }
 }

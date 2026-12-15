@@ -1,14 +1,12 @@
 <div>
   <div class="mb-4 flex border-b border-zinc-200 dark:border-zinc-700">
-    @foreach (['params' => 'Parámetros de cálculo', 'bonuses' => 'Bonos de mano de obra', 'signatures' => 'Firmas'] as $t => $l)
+    @foreach (['params' => 'Parámetros de cálculo', 'bonuses' => 'Bonos de mano de obra'] as $t => $l)
       <button type="button" wire:click="$set('tab', '{{ $t }}')" class="tab {{ $tab === $t ? 'active' : '' }}">{{ $l }}</button>
     @endforeach
   </div>
 
   @if ($tab === 'bonuses')
     <livewire:settings.bonuses key="bonuses" />
-  @elseif ($tab === 'signatures')
-    <livewire:settings.signatures key="signatures" />
   @else
     <form wire:submit="save" class="max-w-[980px] space-y-4">
       @foreach ($groups as $g => $ps)

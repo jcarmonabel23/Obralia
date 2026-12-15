@@ -5,7 +5,6 @@ namespace App\Services\Projects;
 use App\Exceptions\ApiException;
 use App\Models\BudgetItem;
 use App\Models\Project;
-use App\Models\Signature;
 use App\Support\Export\WritesDocuments;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -55,7 +54,7 @@ final class BudgetExporter
     private function pdf(Project $p, string $doc, bool $vat, ?string $itemId, string $name): Response
     {
         $data = ['p' => $p, 'company' => $p->company, 'vat' => $vat, 'title' => $doc === 'budget' && $p->budget_title ? $p->budget_title : self::TITLES[$doc],
-            'symbol' => $p->currency_code === 'USD' ? 'US$' : 'Bs.', 'signatures' => Signature::where('is_active', true)->orderBy('position')->limit(6)->get()];
+            'symbol' => $p->currency_code === 'USD' ? 'US$' : 'Bs.'];
         $data += match ($doc) {
             'budget' => ['b' => $this->budget->budget($p)],
             'apu' => ['apus' => $this->apus($p, $itemId)],

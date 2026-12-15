@@ -26,7 +26,6 @@ use App\Http\Controllers\Api\V1\Settings\BonusesController;
 use App\Http\Controllers\Api\V1\Settings\CompanyProfileController;
 use App\Http\Controllers\Api\V1\Settings\ParametersController;
 use App\Http\Controllers\Api\V1\Settings\RatesController;
-use App\Http\Controllers\Api\V1\Settings\SignaturesController;
 use App\Http\Controllers\Api\V1\SystemController;
 use Illuminate\Support\Facades\Route;
 
@@ -109,10 +108,14 @@ Route::middleware(['auth.token', 'throttle:api'])->group(function () {
     Route::prefix('settings')->group(function () {
         Route::get('company', [CompanyProfileController::class, 'show'])->middleware('module:SET_COMPANY,view');
         Route::put('company', [CompanyProfileController::class, 'update'])->middleware('module:SET_COMPANY,edit');
+        Route::get('company/reports', [CompanyProfileController::class, 'reports'])->middleware('module:SET_COMPANY,view');
+        Route::put('company/reports', [CompanyProfileController::class, 'saveReports'])->middleware('module:SET_COMPANY,edit');
+        Route::post('company/logo', [CompanyProfileController::class, 'uploadLogo'])->middleware('module:SET_COMPANY,edit');
+        Route::delete('company/logo', [CompanyProfileController::class, 'deleteLogo'])->middleware('module:SET_COMPANY,edit');
 
         Route::get('parameters', [ParametersController::class, 'index'])->middleware('module:SET_PARAMETERS,view');
         Route::put('parameters', [ParametersController::class, 'update'])->middleware('module:SET_PARAMETERS,edit');
-        foreach (['bonuses' => BonusesController::class, 'signatures' => SignaturesController::class] as $uri => $ctl) {
+        foreach (['bonuses' => BonusesController::class] as $uri => $ctl) {
             Route::get($uri, [$ctl, 'index'])->middleware('module:SET_PARAMETERS,view');
             Route::post($uri, [$ctl, 'store'])->middleware('module:SET_PARAMETERS,edit');
             Route::put("{$uri}/{id}", [$ctl, 'update'])->middleware('module:SET_PARAMETERS,edit');

@@ -22,10 +22,6 @@
       <div class="flex rounded-md bg-zinc-100 p-0.5 text-sm dark:bg-zinc-700">
         @foreach (['USD' => 'US$', 'VES' => 'Bs.'] as $v => $l)<button type="button" wire:click="$set('currency', '{{ $v }}')" class="rounded px-3 py-1 {{ $currency === $v ? 'bg-white shadow-sm dark:bg-zinc-900' : 'dimmed' }}">{{ $l }}</button>@endforeach
       </div></div>
-    <div><div class="label">Tasa</div>
-      <div class="flex rounded-md bg-zinc-100 p-0.5 text-sm dark:bg-zinc-700">
-        @foreach (['BCV' => 'BCV', 'PARALLEL' => 'Paralela'] as $v => $l)<button type="button" wire:click="$set('rateType', '{{ $v }}')" class="rounded px-3 py-1 {{ $rateType === $v ? 'bg-white shadow-sm dark:bg-zinc-900' : 'dimmed' }}">{{ $l }}</button>@endforeach
-      </div></div>
     @foreach (['social_benefits_pct' => ['Prestaciones (FCAS) %', 'socialBenefitsPct', 'w-36'], 'admin_pct' => ['Administración %', 'adminPct', 'w-32'], 'utility_pct' => ['Utilidad %', 'utilityPct', 'w-28']] as $k => [$label, $key, $w])
       <x-field :label="$label" for="ov-{{ $k }}" class="{{ $w }}" error="over.{{ $k }}">
         <input id="ov-{{ $k }}" type="number" step="any" min="0" class="input num" wire:model.live.debounce.400ms="over.{{ $k }}" placeholder="{{ $a ? Ui::num($a[$key], 2) : '' }}">
@@ -34,7 +30,7 @@
     @if (collect($over)->filter(fn ($v) => $v !== '' && $v !== null)->isNotEmpty())
       <button type="button" class="btn btn-subtle btn-sm" wire:click="resetOver">Usar parámetros de la empresa</button>
     @endif
-    @if ($a && ! empty($a['rate']))<span class="text-xs dimmed">Tasa {{ $rateType === 'BCV' ? 'BCV' : 'paralela' }} Bs. {{ Ui::num($a['rate'], 4) }} ({{ Ui::date($a['rateDate']) }})</span>@endif
+    @if ($a && ! empty($a['rate']))<span class="text-xs dimmed">Tasa BCV Bs. {{ Ui::num($a['rate'], 4) }} ({{ Ui::date($a['rateDate']) }})</span>@endif
     <span wire:loading class="text-xs dimmed">Calculando…</span>
   </div>
 

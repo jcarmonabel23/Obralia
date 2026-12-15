@@ -92,7 +92,7 @@ check "APU en USD" "$(req GET "/prices/items/$ITEM/apu?currency=USD" "$TP" "" "$
 echo "       precio unitario USD: $(body | jq -r .data.unitPrice)"
 check "APU en VES (BCV)" "$(req GET "/prices/items/$ITEM/apu?currency=VES&rateType=BCV" "$TP" "" "$AV")" 200
 echo "       precio unitario VES: $(body | jq -r .data.unitPrice) (tasa $(body | jq -r .data.rate))"
-check "APU en VES (paralela)" "$(req GET "/prices/items/$ITEM/apu?currency=VES&rateType=PARALLEL" "$TP" "" "$AV")" 200
+check "APU con tasa paralela -> 422" "$(req GET "/prices/items/$ITEM/apu?currency=VES&rateType=PARALLEL" "$TP" "" "$AV")" 422
 check "cabecera de empresa distinta -> 409" "$(req GET /auth/companies "$TP" "" "$OR")" 409
 check "cambiar a Orinoco" "$(req POST /auth/switch-company "$TP" "{\"companyId\":\"$OR\"}" "$AV")" 200
 check "Orinoco: base demo con 11 partidas" "$(req GET '/prices/items?perPage=5' "$TP" "" "$OR" >/dev/null; body | jq .meta.total)" 11
@@ -212,7 +212,8 @@ echo "== Tasas: registro manual y segregación de funciones"
 TA=$(login administracion@obralia.local "$DEMO_PASS") || exit 1
 CA=$(jq -r .activeCompany.id /tmp/session)
 check "tasas vigentes" "$(req GET /rates/latest "$TA" "" "$CA")" 200
-s=$(req POST /settings/rates "$TA" '{"date":"2026-12-01","type":"PARALLEL","rate":1050.5,"notes":"prueba smoke"}' "$CA"); check "tasa manual pendiente" "$s" 201
+check "tasa paralela -> 422" "$(req POST /settings/rates "$TA" '{"date":"2026-12-01","type":"PARALLEL","rate":1050.5}' "$CA")" 422
+s=$(req POST /settings/rates "$TA" '{"date":"2026-12-01","type":"BCV","rate":1050.5,"notes":"prueba smoke"}' "$CA"); check "tasa manual pendiente" "$s" 201
 RID=$(body | jq -r .data.id)
 check "quien la registra no la aprueba" "$(req POST "/settings/rates/$RID/approve" "$TA" "" "$CA")" 403
 check "código SEGREGATION_OF_DUTIES" "$(body | jq -r .error.code)" SEGREGATION_OF_DUTIES
