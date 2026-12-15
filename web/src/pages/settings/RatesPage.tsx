@@ -6,7 +6,7 @@ import { ApiError, get, notifyError, notifyOk, post } from '@/api/client';
 import type { Page, RateType } from '@/api/types';
 import { DataTable } from '@/components/DataTable';
 import { PageHeader } from '@/components/PageHeader';
-import { date, dateTime, num, RATE_LABEL, useLatestRates } from '@/lib/format';
+import { date, dateTime, num, RATE_LABEL, today, useLatestRates } from '@/lib/format';
 import { useCan, useSession } from '@/store/session';
 
 interface Rate { id: string; date: string; type: RateType; rate: string; source: string; status: 'PENDING' | 'APPROVED' | 'REJECTED'; notes: string | null; createdBy: string | null; createdById: string | null; approvedBy: string | null; approvedAt: string | null; createdAt: string }
@@ -104,7 +104,7 @@ export function RatesPage() {
 }
 
 function ManualRate({ opened, onClose, onDone }: { opened: boolean; onClose: () => void; onDone: () => void }) {
-  const [d, setD] = useState(new Date().toISOString().slice(0, 10));
+  const [d, setD] = useState(today());
   const [type, setType] = useState<RateType>('PARALLEL');
   const [rate, setRate] = useState<number | string>('');
   const [notes, setNotes] = useState('');

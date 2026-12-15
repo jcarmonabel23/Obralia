@@ -7,7 +7,7 @@ import { BookSelect } from '@/components/BookSelect';
 import { get, notifyError, notifyOk, post } from '@/api/client';
 import type { Input, InputType } from '@/api/types';
 import { CURRENCY_OPTIONS, useCatalogs } from '@/lib/catalogs';
-import { date, dateTime, INPUT_TYPE_LABEL, money, num, useMoney } from '@/lib/format';
+import { date, dateTime, INPUT_TYPE_LABEL, money, num, today, useMoney } from '@/lib/format';
 import { useCan } from '@/store/session';
 
 export function InputsPage() {
@@ -64,7 +64,7 @@ export function InputsPage() {
             { name: 'is_imported', label: 'Importado', type: 'switch', hidden: () => type === 'LABOR' },
             { name: 'is_active', label: 'Activo', type: 'switch' },
           ]}
-          defaults={{ currency_code: cats?.priceBooks.find((b) => b.id === book)?.currency_code ?? 'USD', is_active: true, waste_pct: 0, depreciation: type === 'EQUIPMENT' ? 0.001 : 0, price_date: new Date().toISOString().slice(0, 10) }}
+          defaults={{ currency_code: cats?.priceBooks.find((b) => b.id === book)?.currency_code ?? 'USD', is_active: true, waste_pct: 0, depreciation: type === 'EQUIPMENT' ? 0.001 : 0, price_date: today() }}
           fromForm={(v, editing) => ({ ...v, price_book_id: editing?.price_book_id ?? book, input_type: editing?.input_type ?? type })}
         />
       )}

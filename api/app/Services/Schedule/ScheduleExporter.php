@@ -156,6 +156,10 @@ final class ScheduleExporter
             $this->row(['', "Acumulado línea base «{$b['name']}»", (float) $b['total'], ...$col('baseCumulative')]);
             $this->row(['', '% acumulado línea base', '', ...$col('baseCumulativePct')]);
         }
+        if ($a = $d['actual']) {
+            $this->row(['', 'Valuado acumulado (real)', (float) $a['total'], ...$col('actualCumulative')], 'bold');
+            $this->row(['', '% valuado acumulado', '', ...$col('actualCumulativePct')]);
+        }
         $this->row([]);
         $this->row(['', 'Montos sin IVA, repartidos por igual entre los días laborables de cada partida.']);
     }

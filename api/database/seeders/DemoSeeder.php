@@ -21,6 +21,11 @@ use App\Services\Projects\BudgetService;
 use App\Services\Projects\ProjectService;
 use App\Services\Rates\RateService;
 use App\Services\Schedule\ScheduleService;
+use App\Services\Valuations\MeasurementService;
+use App\Services\Valuations\ValuationService;
+use App\Models\Advance;
+use App\Models\Valuation;
+use App\Support\Context\RequestContext;
 use App\Models\ScheduleDependency;
 use App\Support\Context\DbContext;
 use Illuminate\Database\Seeder;
@@ -63,31 +68,42 @@ class DemoSeeder extends Seeder
             'DASH' => ['DASHBOARD'],
             'PROJECTS' => ['PRJ_PROJECTS', 'PRJ_BUDGETS'],
             'SCHEDULE' => ['SCH_GANTT', 'SCH_CASHFLOW', 'SCH_RESOURCES'],
+            'MEASURE' => ['PRJ_MEASUREMENTS'],
+            'VAL' => ['VAL_VALUATIONS'],
+            'VAL_TERMS' => ['VAL_ADVANCES', 'VAL_DEDUCTIONS'],
         ];
 
         // [correo, nombre, cargo, [empresa => [esAdmin, [[grupo, rol], ...]]]]
         $users = [
             ['gerente@obralia.local', 'María Gerente (demo)', 'Gerente general', [
                 'AVILA' => [true, []],
-                'LAGO' => [false, [['DASH', 'VIEWER'], ['PRICES', 'VIEWER'], ['PROJECTS', 'VIEWER'], ['SCHEDULE', 'VIEWER'], ['SETTINGS', 'VIEWER'], ['RATES', 'VIEWER']]],
+                'LAGO' => [false, [['DASH', 'VIEWER'], ['PRICES', 'VIEWER'], ['PROJECTS', 'VIEWER'], ['SCHEDULE', 'VIEWER'], ['SETTINGS', 'VIEWER'], ['RATES', 'VIEWER'],
+                    ['MEASURE', 'VIEWER'], ['VAL', 'VIEWER'], ['VAL_TERMS', 'VIEWER']]],
             ]],
             ['presupuesto@obralia.local', 'Pedro Presupuestista (demo)', 'Ingeniero de costos', [
-                'AVILA' => [false, [['DASH', 'VIEWER'], ['PRICES', 'ESTIMATOR'], ['PROJECTS', 'ESTIMATOR'], ['SCHEDULE', 'PLANNER'], ['SETTINGS', 'VIEWER'], ['RATES', 'VIEWER']]],
+                'AVILA' => [false, [['DASH', 'VIEWER'], ['PRICES', 'ESTIMATOR'], ['PROJECTS', 'ESTIMATOR'], ['SCHEDULE', 'PLANNER'], ['SETTINGS', 'VIEWER'], ['RATES', 'VIEWER'],
+                    ['MEASURE', 'ESTIMATOR'], ['VAL', 'ESTIMATOR'], ['VAL_TERMS', 'VIEWER']]],
                 'ORINOCO' => [false, [['DASH', 'VIEWER'], ['PRICES', 'ESTIMATOR'], ['PROJECTS', 'ESTIMATOR'], ['RATES', 'VIEWER']]],
             ]],
             ['residente@obralia.local', 'Rosa Residente (demo)', 'Ingeniera residente', [
                 // Sin rol: permisos sueltos. Con "view" (y no "view_all") solo ve las obras que tiene asignadas.
-                'LAGO' => [false, [['DASH', 'VIEWER'], ['PRICES', 'VIEWER'], ['PROJECTS', ['access', 'view']], ['SCHEDULE', ['access', 'view']], ['RATES', 'VIEWER']]],
+                'LAGO' => [false, [['DASH', 'VIEWER'], ['PRICES', 'VIEWER'], ['PROJECTS', ['access', 'view']], ['SCHEDULE', ['access', 'view']], ['RATES', 'VIEWER'],
+                    ['MEASURE', 'RESIDENT'], ['VAL', ['access', 'view']]]],
             ]],
             ['administracion@obralia.local', 'Andrés Administración (demo)', 'Administrador', [
-                'AVILA' => [false, [['DASH', 'VIEWER'], ['RATES', 'ACCOUNTANT'], ['SETTINGS', 'VIEWER']]],
+                // Aprueba mediciones y valuaciones que prepara el presupuestista, y lleva los anticipos.
+                'AVILA' => [false, [['DASH', 'VIEWER'], ['RATES', 'ACCOUNTANT'], ['SETTINGS', 'VIEWER'], ['PROJECTS', 'VIEWER'],
+                    ['MEASURE', 'INSPECTOR'], ['VAL', 'INSPECTOR'], ['VAL_TERMS', 'MANAGER']]],
                 'LAGO' => [false, [['DASH', 'VIEWER'], ['RATES', 'ACCOUNTANT']]],
                 'ORINOCO' => [false, [['DASH', 'VIEWER'], ['RATES', 'ACCOUNTANT']]],
             ]],
             ['consulta@obralia.local', 'Carlos Consulta (demo)', 'Auditor', [
-                'AVILA' => [false, [['DASH', 'VIEWER'], ['PRICES', 'VIEWER'], ['PROJECTS', 'VIEWER'], ['SCHEDULE', 'VIEWER'], ['SETTINGS', 'VIEWER'], ['RATES', 'VIEWER'], ['AUDIT', 'VIEWER']]],
-                'LAGO' => [false, [['DASH', 'VIEWER'], ['PRICES', 'VIEWER'], ['PROJECTS', 'VIEWER'], ['SCHEDULE', 'VIEWER'], ['SETTINGS', 'VIEWER'], ['RATES', 'VIEWER'], ['AUDIT', 'VIEWER']]],
-                'ORINOCO' => [false, [['DASH', 'VIEWER'], ['PRICES', 'VIEWER'], ['PROJECTS', 'VIEWER'], ['SCHEDULE', 'VIEWER'], ['SETTINGS', 'VIEWER'], ['RATES', 'VIEWER'], ['AUDIT', 'VIEWER']]],
+                'AVILA' => [false, [['DASH', 'VIEWER'], ['PRICES', 'VIEWER'], ['PROJECTS', 'VIEWER'], ['SCHEDULE', 'VIEWER'], ['SETTINGS', 'VIEWER'], ['RATES', 'VIEWER'], ['AUDIT', 'VIEWER'],
+                    ['MEASURE', 'VIEWER'], ['VAL', 'VIEWER'], ['VAL_TERMS', 'VIEWER']]],
+                'LAGO' => [false, [['DASH', 'VIEWER'], ['PRICES', 'VIEWER'], ['PROJECTS', 'VIEWER'], ['SCHEDULE', 'VIEWER'], ['SETTINGS', 'VIEWER'], ['RATES', 'VIEWER'], ['AUDIT', 'VIEWER'],
+                    ['MEASURE', 'VIEWER'], ['VAL', 'VIEWER'], ['VAL_TERMS', 'VIEWER']]],
+                'ORINOCO' => [false, [['DASH', 'VIEWER'], ['PRICES', 'VIEWER'], ['PROJECTS', 'VIEWER'], ['SCHEDULE', 'VIEWER'], ['SETTINGS', 'VIEWER'], ['RATES', 'VIEWER'], ['AUDIT', 'VIEWER'],
+                    ['MEASURE', 'VIEWER'], ['VAL', 'VIEWER'], ['VAL_TERMS', 'VIEWER']]],
             ]],
         ];
 
@@ -141,7 +157,10 @@ class DemoSeeder extends Seeder
         $this->project($companies['LAGO'], 'GENERAL', ['code' => 'LAG-002', 'name' => 'Demolición de depósito (demo)', 'city' => 'Cabimas', 'state' => 'Zulia'], [
             'DEMOLICIONES' => [['DEMOL-PARED', 150], ['BOTE', 400]],
         ]);
-        $this->schedule($companies['AVILA'], 'VIV-001', '50');
+        // VIV-001 arrancó hace seis semanas: tiene mediciones, una valuación aprobada y otra en borrador.
+        $this->schedule($companies['AVILA'], 'VIV-001', '50', now()->subWeeks(6)->startOfWeek()->toDateString());
+        $this->valuations($companies['AVILA'], 'VIV-001');
+        $this->residentMeasurement($companies['LAGO'], 'LAG-001');
         $this->schedule($companies['LAGO'], 'LAG-001', '100');
         $this->project($companies['ORINOCO'], 'GENERAL', ['code' => 'ORI-001', 'name' => 'Caseta de vigilancia (demo)', 'city' => 'Ciudad Guayana', 'state' => 'Bolívar', 'duration_days' => 45], [
             'ESTRUCTURA' => [['CONC-210', 12.5]],
@@ -181,15 +200,99 @@ class DemoSeeder extends Seeder
     }
 
     /** Programa demo: partidas encadenadas en orden (con solape si pct < 100) desde el próximo lunes. */
-    private function schedule(Company $company, string $code, string $pct): void
+    private function schedule(Company $company, string $code, string $pct, ?string $start = null): void
     {
-        DbContext::forCompany($company->id, function () use ($code, $pct) {
+        DbContext::forCompany($company->id, function () use ($code, $pct, $start) {
             $p = Project::where('code', $code)->first();
             if (! $p || ScheduleDependency::where('project_id', $p->id)->exists()) {
                 return;
             }
-            $p->update(['start_date' => $p->start_date ?? now()->next('Monday')->toDateString()]);
+            $p->update(['start_date' => $p->start_date ?? $start ?? now()->next('Monday')->toDateString()]);
             app(ScheduleService::class)->sequence($p, 'ALL', $pct);
+        });
+    }
+
+    /** Ejecuta $fn como el usuario indicado (autoría y segregación de funciones). */
+    private function as(string $email, callable $fn): mixed
+    {
+        $ctx = app(RequestContext::class);
+        $prev = $ctx->user;
+        $ctx->user = User::where('email', $email)->firstOrFail();
+        try {
+            return DbContext::forCompany(DbContext::companyId(), $fn, $ctx->user->id);
+        } finally {
+            $ctx->user = $prev;
+        }
+    }
+
+    /**
+     * Anticipo del 30 %, retenciones, mediciones y dos valuaciones: la 1 aprobada (la prepara el presupuestista y la
+     * aprueba administración) y la 2 en borrador. Sin tasa del día, la 1 queda enviada.
+     */
+    private function valuations(Company $company, string $code): void
+    {
+        DbContext::forCompany($company->id, function () use ($code) {
+            $p = Project::where('code', $code)->first();
+            if (! $p || Valuation::where('project_id', $p->id)->exists()) {
+                return;
+            }
+            $items = BudgetItem::where('project_id', $p->id)->where('row_type', 'ITEM')->orderBy('position')->get()->values();
+            $start = $p->start_date->copy();
+            $vs = app(ValuationService::class);
+            $ms = app(MeasurementService::class);
+
+            $this->as('presupuesto@obralia.local', function () use ($p, $items, $start, $ms) {
+                app(BudgetService::class)->setProtected($p, true);
+                $p->update(['contract_number' => 'CT-2026-014 (demo)', 'advance_pct' => 30, 'deductions' => [
+                    ['name' => 'Retención de fiel cumplimiento', 'base' => 'GROSS', 'pct' => '5'],
+                    ['name' => 'Retención de ISLR', 'base' => 'NET', 'pct' => '2'],
+                    ['name' => 'Retención de IVA', 'base' => 'VAT', 'pct' => '75'],
+                ]]);
+                $day = fn (int $n) => $start->copy()->addDays($n)->toDateString();
+                $ms->save($p, null, ['budget_item_id' => $items[0]->id, 'measured_on' => $day(1), 'description' => 'Área de la parcela', 'length' => 16, 'width' => 10]);
+                $ms->save($p, null, ['budget_item_id' => $items[1]->id, 'measured_on' => $day(4), 'description' => 'Zanjas ejes A-C', 'length' => 35, 'width' => 0.5, 'height' => 0.7, 'times' => 2]);
+                $ms->save($p, null, ['budget_item_id' => $items[2]->id, 'measured_on' => $day(7), 'description' => 'Bases B1 a B6', 'quantity' => 6]);
+                $ms->save($p, null, ['budget_item_id' => $items[3]->id, 'measured_on' => $day(9), 'description' => 'Fundaciones ejes A y B', 'quantity' => 4.9]);
+                $ms->save($p, null, ['budget_item_id' => $items[5]->id, 'measured_on' => $day(17), 'description' => 'Acero de columnas, planilla 3', 'quantity' => 900]);
+            });
+            $this->as('administracion@obralia.local', function () use ($p, $start) {
+                Advance::create(['project_id' => $p->id, 'received_on' => $start->copy()->subDays(7)->toDateString(), 'reference' => 'TRF-0001 (demo)',
+                    'amount' => (string) \Brick\Math\BigDecimal::of($p->subtotal)->multipliedBy('0.30')->toScale(2, \Brick\Math\RoundingMode::HALF_UP)]);
+                $ids = \App\Models\Measurement::where('project_id', $p->id)->where('measured_on', '<', $start->copy()->addDays(14)->toDateString())->pluck('id')->all();
+                app(MeasurementService::class)->approve($p, $ids);
+            });
+            $v1 = $this->as('presupuesto@obralia.local', function () use ($p, $start, $vs) {
+                $v = $vs->create($p->fresh(), ['period_start' => $start->toDateString(), 'period_end' => $start->copy()->addDays(13)->toDateString(), 'valuation_date' => now()->toDateString()]);
+                $vs->loadMeasurements($p, $v);
+                $vs->submit($p, $v);
+
+                return $v;
+            });
+            try {
+                $this->as('administracion@obralia.local', fn () => $vs->approve($p, $v1));
+                $this->as('presupuesto@obralia.local', function () use ($p, $start, $items, $vs) {
+                    $v = $vs->create($p->fresh(), ['period_end' => $start->copy()->addDays(27)->toDateString(), 'valuation_date' => now()->toDateString()]);
+                    $vs->setQuantities($p, $v, [['budget_item_id' => $items[3]->id, 'quantity' => '4.9'], ['budget_item_id' => $items[4]->id, 'quantity' => '5.4']]);
+                });
+                $this->command?->info("Valuaciones demo de {$code}: Nº 1 aprobada, Nº 2 en borrador");
+            } catch (\App\Exceptions\ApiException $e) {
+                $this->command?->warn("Valuación demo de {$code} sin aprobar: {$e->getMessage()}");
+            }
+        });
+    }
+
+    /** Una medición por aprobar cargada por la residente en su obra. */
+    private function residentMeasurement(Company $company, string $code): void
+    {
+        DbContext::forCompany($company->id, function () use ($code) {
+            $p = Project::where('code', $code)->first();
+            if (! $p || \App\Models\Measurement::where('project_id', $p->id)->exists()) {
+                return;
+            }
+            $item = BudgetItem::where('project_id', $p->id)->where('row_type', 'ITEM')->orderBy('position')->first();
+            $this->as('residente@obralia.local', fn () => app(MeasurementService::class)->save($p, null, [
+                'budget_item_id' => $item->id, 'measured_on' => now()->toDateString(), 'description' => 'Replanteo del módulo norte', 'length' => 20, 'width' => 8,
+            ]));
         });
     }
 

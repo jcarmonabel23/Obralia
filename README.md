@@ -40,7 +40,8 @@ Bases de precios: cada constructora tiene la base *Precios de referencia 2026 (d
 de ejemplo en US$ (precios ilustrativos, no son una cotización).
 
 Obras: VIV-001 (Ávila), LAG-001 en bolívares y LAG-002 (Lago), ORI-001 (Orinoco). VIV-001 y LAG-001 traen el
-programa encadenado.
+programa encadenado. VIV-001 trae además anticipo, retenciones, mediciones, la valuación Nº 1 aprobada y la Nº 2 en
+borrador. En Ávila, `presupuesto@` elabora mediciones y valuaciones y `administracion@` las aprueba.
 
 ## Presupuestos
 
@@ -59,6 +60,18 @@ programa encadenado.
 - **Calendario:** fecha de inicio, plazo, días laborables y feriados de la obra.
 - **Líneas base:** foto del programa para comparar fechas y la curva S. Guardar una exige *Crear*; borrarla, *Eliminar*.
 - **Desembolsos y curva S** y **Personal y equipos** por semana o por mes, con descarga en PDF y Excel.
+
+## Mediciones y valuaciones
+
+- **Mediciones** (*Obras → Mediciones*): cómputos por partida (largo × ancho × alto × veces, o cantidad directa;
+  negativo descuenta). Las aprueba otra persona y solo las aprobadas pasan a una valuación.
+- **Valuaciones:** exigen el presupuesto protegido. Una abierta a la vez por obra: borrador → enviada → aprobada.
+  Quien la elabora o envía no la aprueba. Lo acumulado no puede pasar de lo presupuestado.
+- **Carátula:** monto valuado − amortización del anticipo = neto; + IVA − retenciones = total a pagar, con su
+  equivalente en la otra moneda. La tasa se congela al aprobar.
+- **Anticipos y retenciones** por obra; las retenciones se copian a cada valuación nueva.
+- **Descargas:** carátula y detalle en PDF, detalle con carátula en Excel, mediciones en PDF y Excel.
+- La curva S muestra lo valuado (real) junto a lo programado.
 
 ## Pruebas
 

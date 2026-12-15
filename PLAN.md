@@ -9,7 +9,7 @@ independiente**: no comparte código, dependencias ni servicios con FabriHub ni 
 - **Multiempresa** desde el inicio: cada usuario elige la constructora con la que trabaja y sus permisos dependen de ella.
 - Rama de desarrollo: `dev` → `qa` → `main`.
 
-> **Estado (14/12/2026):** fases 0 a 6 terminadas (la 5, migración de datos de otro sistema, se retiró). Ver la tabla de la sección 8.
+> **Estado (14/12/2026):** fases 0 a 7 terminadas (la 5, migración de datos de otro sistema, se retiró). Ver la tabla de la sección 8.
 
 ---
 
@@ -169,8 +169,8 @@ por prefijo y con `*` para "contiene".
 | **4. Obras y presupuesto** | Datos de la obra, presupuesto con APU, operaciones del presupuesto (recalcular, proteger, reordenar, renumerar, precio asumido, recálculo inverso), resumen, explosión de insumos, PDF/Excel | ✅ Terminada |
 | **5. Migración de datos** | Importar bases y obras de otro sistema | Retirada (14/12/2026): las bases y las obras se cargan en Obralia |
 | **6. Cronograma** | Gantt con dependencias y %, línea base, desembolsos, curva S, histograma | ✅ Terminada (ruta crítica, calendario y feriados, PDF y Excel) |
-| **7. Mediciones y valuaciones** | Mediciones, valuaciones, anticipo y amortización, deducciones, IVA, carátula, tasa congelada, flujo de aprobación | Siguiente |
-| **8. Aumentos, disminuciones y obras extras** | Actas de cambio y partidas extra | Pendiente |
+| **7. Mediciones y valuaciones** | Mediciones, valuaciones, anticipo y amortización, deducciones, IVA, carátula, tasa congelada, flujo de aprobación | ✅ Terminada (carátula y detalle en PDF/Excel, curva S real) |
+| **8. Aumentos, disminuciones y obras extras** | Actas de cambio y partidas extra | Siguiente |
 | **9. Reconsideraciones** | Fórmula polinómica por índices, por insumos y por diferencial cambiario | Pendiente |
 | **10. Cierre de obra** | Cuadro de cierre, valuación final, acta | Pendiente |
 | **11. Tablero, alertas y reportes** | KPIs, alertas, catálogo de reportes | Pendiente |
@@ -202,4 +202,14 @@ por prefijo y con `*` para "contiene".
 12. **Alcance propio del cronograma:** *Ver todo* en el cronograma no da acceso a los presupuestos, y el programa no
     muestra montos; los desembolsos sí, en su propia pantalla.
 13. **Desembolsos y recursos:** cada partida reparte su monto (sin IVA) y su mano de obra y equipos por igual entre sus
-    días laborables. Los días de recursos suman lo mismo que la explosión de insumos. El avance real llega en la fase 7.
+    días laborables. Los días de recursos suman lo mismo que la explosión de insumos. El avance real (curva S) sale de
+    las valuaciones aprobadas, ubicadas en el período donde termina cada una.
+14. **Valuaciones (fase 7):** solo se valúa una obra con el presupuesto protegido, y mientras tenga valuaciones no se
+    desprotege. Hay una sola valuación abierta por obra (borrador o enviada); la siguiente empieza el día después de
+    la anterior. Lo valuado acumulado no puede pasar de lo presupuestado: la diferencia va a un aumento (fase 8).
+15. **Separación de funciones:** quien elabora o envía una valuación no la aprueba, y quien carga una medición no la
+    aprueba. Solo las mediciones aprobadas pasan a una valuación.
+16. **Montos de la carátula:** amortización = % de anticipo × monto valuado, sin pasar del saldo recibido; la valuación
+    final amortiza todo el saldo. El IVA va sobre el neto (o sobre la utilidad si la obra lo aplica así) y cada
+    retención sobre su base (monto valuado, neto o IVA). La tasa se congela al aprobar; reabrir la suelta y solo se
+    reabre la última valuación.

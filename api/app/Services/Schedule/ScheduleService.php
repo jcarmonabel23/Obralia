@@ -354,13 +354,21 @@ final class ScheduleService
 
         $active = $this->activeBaseline($p);
         $base = $active ? $this->baselineFlow($active, $unit) : [];
-        $keys = array_unique([...array_keys($periods), ...array_keys($base)]);
+        // Avance real: lo valuado en valuaciones aprobadas, en el período donde termina cada una.
+        $actual = [];
+        foreach (\App\Models\Valuation::where('project_id', $p->id)->where('status', 'APPROVED')->get(['period_end', 'gross']) as $v) {
+            $d = $v->period_end->toDateString();
+            $k = $unit === 'MONTH' ? substr($d, 0, 8).'01' : (new DateTimeImmutable($d))->modify('monday this week')->format('Y-m-d');
+            $actual[$k] = ($actual[$k] ?? BigDecimal::zero())->plus($v->gross);
+        }
+        $lastActual = $actual ? max(array_keys($actual)) : null;
+        $keys = array_unique([...array_keys($periods), ...array_keys($base), ...array_keys($actual)]);
         sort($keys);
         $total = BigDecimal::of($p->subtotal);
         $baseTotal = $active ? BigDecimal::of($active->total) : BigDecimal::zero();
         $pct = fn (BigDecimal $v, BigDecimal $of) => $of->isZero() ? '0.00' : (string) $v->multipliedBy(100)->dividedBy($of, 2, RoundingMode::HALF_UP);
         $str = fn (BigDecimal $v) => (string) $v->toScale(2, RoundingMode::HALF_UP);
-        $cum = $baseCum = BigDecimal::zero();
+        $cum = $baseCum = $actualCum = BigDecimal::zero();
         $out = [];
         foreach ($keys as $k) {
             $amount = $sum[$k] ?? BigDecimal::zero();
@@ -371,12 +379,18 @@ final class ScheduleService
                 $baseCum = $baseCum->plus($baseAmount);
                 $row += ['baseAmount' => $str($baseAmount), 'baseCumulative' => $str($baseCum), 'baseCumulativePct' => $pct($baseCum, $baseTotal)];
             }
+            if ($lastActual !== null && $k <= $lastActual) {
+                $actualAmount = $actual[$k] ?? BigDecimal::zero();
+                $actualCum = $actualCum->plus($actualAmount);
+                $row += ['actualAmount' => $str($actualAmount), 'actualCumulative' => $str($actualCum), 'actualCumulativePct' => $pct($actualCum, $total)];
+            }
             $out[] = $row;
         }
 
         return [
             'summary' => $this->summary($p, $c, $active), 'unit' => $unit, 'periods' => $out, 'total' => $str($total),
             // Los montos de la línea base están en la moneda que tenía el contrato al guardarla.
+            'actual' => $lastActual !== null ? ['total' => $str($actualCum), 'pct' => $pct($actualCum, $total), 'until' => $lastActual] : null,
             'baseline' => $active ? ['name' => $active->name, 'total' => $str($baseTotal), 'currency' => $active->currency_code] : null,
             'rows' => array_map(fn ($r) => ['total' => $str($r['total']), 'amounts' => (object) array_map($str, $r['amounts'])] + $r, $rows),
         ];

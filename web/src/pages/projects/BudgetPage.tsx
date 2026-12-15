@@ -7,7 +7,7 @@ import {
 import { useDebouncedValue } from '@mantine/hooks';
 import { modals } from '@mantine/modals';
 import {
-  IconArrowDown, IconArrowLeft, IconArrowUp, IconChartGantt, IconChevronDown, IconCurrencyDollar, IconDotsVertical, IconDownload, IconFolderPlus, IconLock, IconLockOpen, IconPencil, IconPercentage,
+  IconArrowDown, IconArrowLeft, IconArrowUp, IconChartGantt, IconChevronDown, IconFileInvoice, IconCurrencyDollar, IconDotsVertical, IconDownload, IconFolderPlus, IconLock, IconLockOpen, IconPencil, IconPercentage,
   IconPlus, IconRefresh, IconSearch, IconSortAscending, IconTrash,
 } from '@tabler/icons-react';
 import { api, del, download, get, notifyError, notifyOk, post, put } from '@/api/client';
@@ -73,6 +73,7 @@ export function BudgetPage() {
         </Stack>
         <Group gap="xs">
           {can('SCH_GANTT', 'view') && <Button variant="default" leftSection={<IconChartGantt size={16} />} onClick={() => nav(`/cronograma/gantt/${id}`)}>Cronograma</Button>}
+          {can('VAL_VALUATIONS', 'view') && <Button variant="default" leftSection={<IconFileInvoice size={16} />} onClick={() => nav(`/valuaciones/listado/${id}`)}>Valuaciones</Button>}
           {edit && <Button leftSection={<IconPlus size={16} />} onClick={() => setAdding({ before: null })}>Agregar partidas</Button>}
           {edit && <Button variant="default" leftSection={<IconFolderPlus size={16} />} onClick={() => setChapter({ before: null })}>Capítulo</Button>}
           {(edit || can('PRJ_BUDGETS', 'configure')) && (

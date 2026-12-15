@@ -1,0 +1,117 @@
+<?php
+
+namespace App\Services\Valuations;
+
+use App\Models\Project;
+use App\Models\Signature;
+use App\Models\Valuation;
+use App\Support\Export\WritesDocuments;
+use Symfony\Component\HttpFoundation\Response;
+
+/** Carátula y detalle de una valuación, y mediciones de la obra, en PDF y Excel. */
+final class ValuationExporter
+{
+    use WritesDocuments;
+
+    public function __construct(private ValuationService $valuations, private MeasurementService $measurements) {}
+
+    private function file(Project $p, string $what, string $format): string
+    {
+        return preg_replace('/[^A-Za-z0-9_-]+/', '-', $p->code).'-'.$what.'.'.$format;
+    }
+
+    private function common(Project $p): array
+    {
+        return [
+            'p' => $p, 'company' => $p->company, 'symbol' => $p->currency_code === 'USD' ? 'US$' : 'Bs.',
+            'signatures' => Signature::where('is_active', true)->orderBy('position')->limit(6)->get(),
+            'bases' => ValuationService::DEDUCTION_BASES,
+        ];
+    }
+
+    public function valuation(Project $p, Valuation $v, string $doc, string $format): Response
+    {
+        $d = $this->valuations->detail($p, $v);
+        $title = $doc === 'cover' ? 'Carátula de valuación' : 'Detalle de valuación';
+        $name = $this->file($p, 'valuacion-'.$v->number.($doc === 'cover' ? '-caratula' : '-detalle'), $format);
+        if ($format === 'pdf') {
+            return $this->pdfResponse("exports.valuation-{$doc}", $this->common($p) + ['title' => $title, 'd' => $d, 'v' => $v, 'docDate' => $v->valuation_date],
+                $name, $doc === 'cover' ? 'portrait' : 'landscape');
+        }
+
+        $path = $this->openXlsx();
+        $vv = $d['valuation'];
+        $this->row([$p->company->legal_name ?? $p->company->name], 'title');
+        $this->row(["Obra {$p->code}: {$p->name}"], 'bold');
+        $this->row([$vv['title'].' · período del '.$v->period_start->format('d/m/Y').' al '.$v->period_end->format('d/m/Y').' · '.($v->currency_code === 'USD' ? 'US$' : 'Bs.')
+            .($v->status === 'APPROVED' ? '' : ' · NO APROBADA')]);
+        $this->row([]);
+        $this->widths([8, 14, 60, 8, 14, 14, 14, 14, 14, 14, 9, 16, 16]);
+        $this->row(['Nº', 'Código', 'Descripción', 'Unidad', 'Precio unitario', 'Presupuestado', 'Anterior', 'Esta valuación', 'Acumulado', 'Por ejecutar', '% ejecutado', 'Monto esta valuación', 'Monto acumulado'], 'head');
+        $f = fn ($x) => $x === null ? null : (float) $x;
+        foreach ($d['rows'] as $r) {
+            if ($r['row_type'] === 'CHAPTER') {
+                $this->row([$r['number'], '', $r['description']], 'bold');
+
+                continue;
+            }
+            $this->row([$r['number'], $r['code'] ?? '', $r['description'], $r['unit_code'] ?? '', $f($r['unit_price']), $f($r['budget']), $f($r['previous']),
+                $f($r['quantity']), $f($r['accumulated']), $f($r['remaining']), $f($r['pct']), $f($r['amount']), $f($r['accumulatedAmount'])]);
+        }
+        $this->row([]);
+        foreach ($this->coverLines($d) as [$label, $value]) {
+            $this->row(['', '', $label, '', '', '', '', '', '', '', '', $f($value)], $label === 'Total a pagar' ? 'bold' : 'normal');
+        }
+
+        return $this->xlsxResponse($path, $name);
+    }
+
+    /** Renglones de la carátula, en orden: [texto, monto]. */
+    public function coverLines(array $d): array
+    {
+        $v = $d['valuation'];
+        $out = [['Monto valuado', $v['gross']], ['Amortización del anticipo ('.$this->pct($v['advance_pct']).' %)', '-'.$v['amortization']], ['Neto', $v['net']],
+            ['IVA ('.$this->pct($v['vat_pct']).' %)', $v['vat']]];
+        foreach ($d['deductions'] as $x) {
+            $out[] = [$x['name'].' ('.$this->pct($x['pct']).' % sobre '.ValuationService::DEDUCTION_BASES[$x['base']].')', '-'.$x['amount']];
+        }
+        $out[] = ['Total a pagar', $v['payable']];
+
+        return $out;
+    }
+
+    private function pct(string $v): string
+    {
+        return rtrim(rtrim(number_format((float) $v, 4, ',', '.'), '0'), ',');
+    }
+
+    public function measurements(Project $p, string $format, array $filters): Response
+    {
+        $rows = $this->measurements->list($p, $filters);
+        $summary = collect($this->measurements->summary($p))->where('row_type', 'ITEM')->keyBy('id');
+        $groups = collect($rows)->sortBy(fn ($m) => [$summary[$m['budget_item_id']]['number'] ?? '', $m['measured_on']])->groupBy('budget_item_id');
+        $name = $this->file($p, 'mediciones', $format);
+        if ($format === 'pdf') {
+            return $this->pdfResponse('exports.measurements', $this->common($p) + ['title' => 'Mediciones', 'groups' => $groups, 'summary' => $summary], $name, 'landscape');
+        }
+        $path = $this->openXlsx();
+        $this->row([$p->company->legal_name ?? $p->company->name], 'title');
+        $this->row(["Obra {$p->code}: {$p->name}"], 'bold');
+        $this->row(['Mediciones']);
+        $this->row([]);
+        $this->widths([8, 12, 48, 11, 11, 11, 9, 14, 12]);
+        $this->row(['Nº', 'Fecha', 'Descripción', 'Largo', 'Ancho', 'Alto', 'Veces', 'Cantidad', 'Estado'], 'head');
+        $f = fn ($x) => $x === null ? null : (float) $x;
+        foreach ($groups as $itemId => $ms) {
+            $it = $summary[$itemId];
+            $this->row([$it['number'], '', $it['description'].' ('.($it['unit_code'] ?? '').')'], 'bold');
+            foreach ($ms as $m) {
+                $this->row(['', implode('/', array_reverse(explode('-', $m['measured_on']))), $m['description'] ?? '', $f($m['length']), $f($m['width']), $f($m['height']),
+                    $f($m['times']), $f($m['quantity']), $m['status'] === 'APPROVED' ? 'Aprobada' : 'Por aprobar']);
+            }
+            $this->row(['', '', 'Total aprobado', '', '', '', '', $f($it['approved'])], 'bold');
+        }
+
+        return $this->xlsxResponse($path, $name);
+    }
+}

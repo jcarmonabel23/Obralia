@@ -20,7 +20,7 @@ class Project extends Model
         'start_date', 'duration_days', 'budget_title', 'budget_date', 'price_book_id', 'currency_code', 'rate_type',
         'budget_rate', 'budget_rate_date', 'social_benefits_pct', 'admin_pct', 'utility_pct', 'financing_pct', 'vat_pct',
         'vat_application', 'hours_per_day', 'round_intermediate', 'unit_price_decimals', 'bonuses', 'is_protected',
-        'protected_at', 'protected_by', 'subtotal', 'vat_amount', 'total', 'notes', 'metadata', 'work_week', 'holidays',
+        'protected_at', 'protected_by', 'subtotal', 'vat_amount', 'total', 'notes', 'metadata', 'work_week', 'holidays', 'advance_pct', 'deductions',
     ];
 
     protected function casts(): array
@@ -30,7 +30,7 @@ class Project extends Model
             'budget_rate' => 'decimal:8', 'social_benefits_pct' => 'decimal:6', 'admin_pct' => 'decimal:6', 'utility_pct' => 'decimal:6',
             'financing_pct' => 'decimal:6', 'vat_pct' => 'decimal:4', 'hours_per_day' => 'decimal:2', 'round_intermediate' => 'boolean',
             'bonuses' => 'array', 'is_protected' => 'boolean', 'subtotal' => 'decimal:4', 'vat_amount' => 'decimal:4', 'total' => 'decimal:4',
-            'metadata' => 'array', 'work_week' => 'array', 'holidays' => 'array',
+            'metadata' => 'array', 'work_week' => 'array', 'holidays' => 'array', 'advance_pct' => 'decimal:4', 'deductions' => 'array',
         ];
     }
 

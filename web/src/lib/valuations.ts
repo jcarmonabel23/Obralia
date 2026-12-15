@@ -1,0 +1,51 @@
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { get } from '@/api/client';
+import type { AdvanceRow, AdvanceStatus, Deduction, DeductionBase, MeasurementRow, MeasurementSummaryRow, PickerProject, ValProject, ValuationDetail, ValuationStatus, ValuationsOverview } from '@/api/types';
+
+type Answer<T> = { project: ValProject; data: T };
+type Page<T> = { data: T[]; meta: { total: number; page: number; perPage: number; lastPage: number } };
+
+export const usePicker = (module: string, q: string, page: number) =>
+  useQuery({ queryKey: ['picker', module, q, page], queryFn: () => get<Page<PickerProject>>('/project-picker', { module, q, page }), placeholderData: (p) => p });
+
+export const useValuations = (pid: string) => useQuery({ queryKey: ['valuations', pid, 'list'], queryFn: () => get<Answer<ValuationsOverview>>(`/valuations/${pid}`) });
+export const useValuation = (pid: string, vid: string) =>
+  useQuery({ queryKey: ['valuations', pid, 'one', vid], queryFn: () => get<Answer<ValuationDetail>>(`/valuations/${pid}/${vid}`) });
+export const useAdvances = (pid: string) =>
+  useQuery({ queryKey: ['valuations', pid, 'advances'], queryFn: () => get<Answer<{ status: AdvanceStatus; rows: AdvanceRow[] }>>(`/valuations/${pid}/advances`) });
+export const useDeductions = (pid: string) =>
+  useQuery({ queryKey: ['valuations', pid, 'deductions'], queryFn: () => get<Answer<{ rows: Deduction[]; bases: Record<DeductionBase, string> }>>(`/valuations/${pid}/deductions`) });
+export const useMeasurements = (pid: string) =>
+  useQuery({ queryKey: ['valuations', pid, 'measurements'], queryFn: () => get<Answer<{ summary: MeasurementSummaryRow[]; rows: MeasurementRow[] }>>(`/measurements/${pid}`) });
+
+/** Mediciones, anticipos y valuaciones se afectan entre sí: se refresca todo lo de la obra. */
+export function useRefreshValuations(pid: string) {
+  const qc = useQueryClient();
+  return () => Promise.all([qc.invalidateQueries({ queryKey: ['valuations', pid] }), qc.invalidateQueries({ queryKey: ['schedule', pid] })]);
+}
+
+export const VAL_STATUS: Record<ValuationStatus, { label: string; color: string }> = {
+  DRAFT: { label: 'Borrador', color: 'gray' },
+  SUBMITTED: { label: 'Por aprobar', color: 'yellow' },
+  APPROVED: { label: 'Aprobada', color: 'teal' },
+};
+
+export const BASES: Record<DeductionBase, string> = { GROSS: 'Monto valuado', NET: 'Neto (después de amortizar)', VAT: 'IVA' };
+
+/** Retenciones frecuentes en contratos de obra, para agregarlas con un clic. */
+export const DEDUCTION_PRESETS: Deduction[] = [
+  { name: 'Retención de fiel cumplimiento', base: 'GROSS', pct: '5' },
+  { name: 'Retención laboral', base: 'GROSS', pct: '5' },
+  { name: 'Retención de ISLR', base: 'NET', pct: '2' },
+  { name: 'Retención de IVA', base: 'VAT', pct: '75' },
+  { name: 'Timbre fiscal (1 × 1000)', base: 'NET', pct: '0.1' },
+];
+
+/** Pantallas por obra de la fase 7, en el orden del selector. */
+export const VAL_VIEWS = [
+  { module: 'VAL_VALUATIONS', route: '/valuaciones/listado', label: 'Valuaciones' },
+  { module: 'PRJ_MEASUREMENTS', route: '/obras/mediciones', label: 'Mediciones' },
+  { module: 'VAL_ADVANCES', route: '/valuaciones/anticipos', label: 'Anticipos' },
+  { module: 'VAL_DEDUCTIONS', route: '/valuaciones/retenciones', label: 'Retenciones' },
+] as const;
+export type ValView = (typeof VAL_VIEWS)[number]['module'];

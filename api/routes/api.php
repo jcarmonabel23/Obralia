@@ -15,6 +15,9 @@ use App\Http\Controllers\Api\V1\Prices\UnitsController;
 use App\Http\Controllers\Api\V1\Projects\BudgetsController;
 use App\Http\Controllers\Api\V1\Projects\ProjectsController;
 use App\Http\Controllers\Api\V1\Schedule\ScheduleController;
+use App\Http\Controllers\Api\V1\Projects\ProjectPickerController;
+use App\Http\Controllers\Api\V1\Valuations\MeasurementsController;
+use App\Http\Controllers\Api\V1\Valuations\ValuationsController;
 use App\Http\Controllers\Api\V1\Settings\BonusesController;
 use App\Http\Controllers\Api\V1\Settings\CompanyProfileController;
 use App\Http\Controllers\Api\V1\Settings\ParametersController;
@@ -174,6 +177,39 @@ Route::middleware(['auth.token', 'throttle:api'])->group(function () {
         Route::post('{id}/baselines', 'storeBaseline')->middleware('module:SCH_GANTT,add_new');
         Route::put('{id}/baselines/active', 'activateBaseline')->middleware('module:SCH_GANTT,add_new');
         Route::delete('{id}/baselines/{baselineId}', 'destroyBaseline')->middleware('module:SCH_GANTT,delete');
+    });
+
+    // --- Mediciones y valuaciones --------------------------------------------------------------
+    Route::get('project-picker', ProjectPickerController::class);
+    Route::prefix('measurements/{id}')->controller(MeasurementsController::class)->group(function () {
+        Route::get('', 'index')->middleware('module:PRJ_MEASUREMENTS,view');
+        Route::get('export', 'export')->middleware(['module:PRJ_MEASUREMENTS,download', 'throttle:export']);
+        Route::post('', 'store')->middleware('module:PRJ_MEASUREMENTS,add_new');
+        Route::post('approve', 'approve')->middleware('module:PRJ_MEASUREMENTS,approve');
+        Route::post('unapprove', 'unapprove')->middleware('module:PRJ_MEASUREMENTS,approve');
+        Route::put('{mid}', 'update')->middleware('module:PRJ_MEASUREMENTS,edit');
+        Route::delete('{mid}', 'destroy')->middleware('module:PRJ_MEASUREMENTS,delete');
+    });
+    Route::prefix('valuations/{id}')->controller(ValuationsController::class)->group(function () {
+        Route::get('advances', 'advances')->middleware('module:VAL_ADVANCES,view');
+        Route::put('advances/terms', 'advanceTerms')->middleware('module:VAL_ADVANCES,edit');
+        Route::post('advances', 'storeAdvance')->middleware('module:VAL_ADVANCES,add_new');
+        Route::put('advances/{aid}', 'updateAdvance')->middleware('module:VAL_ADVANCES,edit');
+        Route::delete('advances/{aid}', 'destroyAdvance')->middleware('module:VAL_ADVANCES,delete');
+        Route::get('deductions', 'deductions')->middleware('module:VAL_DEDUCTIONS,view');
+        Route::put('deductions', 'saveDeductions')->middleware('module:VAL_DEDUCTIONS,edit');
+        Route::get('', 'index')->middleware('module:VAL_VALUATIONS,view');
+        Route::post('', 'store')->middleware('module:VAL_VALUATIONS,add_new');
+        Route::get('{vid}', 'show')->middleware('module:VAL_VALUATIONS,view');
+        Route::get('{vid}/export', 'export')->middleware(['module:VAL_VALUATIONS,download', 'throttle:export']);
+        Route::put('{vid}', 'update')->middleware('module:VAL_VALUATIONS,edit');
+        Route::put('{vid}/items', 'items')->middleware('module:VAL_VALUATIONS,edit');
+        Route::post('{vid}/measurements', 'fromMeasurements')->middleware('module:VAL_VALUATIONS,edit');
+        Route::post('{vid}/submit', 'submit')->middleware('module:VAL_VALUATIONS,edit');
+        Route::post('{vid}/return', 'returnToDraft')->middleware('module:VAL_VALUATIONS,view');
+        Route::post('{vid}/approve', 'approve')->middleware('module:VAL_VALUATIONS,approve');
+        Route::post('{vid}/reopen', 'reopen')->middleware('module:VAL_VALUATIONS,configure');
+        Route::delete('{vid}', 'destroy')->middleware('module:VAL_VALUATIONS,delete');
     });
 
     // --- Base de precios ----------------------------------------------------------------------

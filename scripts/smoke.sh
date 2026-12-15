@@ -122,6 +122,20 @@ check "PDF del programa" "$(req GET "/schedule/$CP/gantt/export?format=pdf" "$TP
 check "Excel de desembolsos" "$(req GET "/schedule/$CP/cashflow/export?format=xlsx" "$TP" "" "$AV")" 200
 check "residente: cronograma solo de su obra" "$(req GET '/schedule/projects?module=SCH_GANTT' "$TR" >/dev/null; body | jq -r '[.data[].code]|join(",")')" LAG-001
 check "residente no edita el programa" "$(req POST "/schedule/$(body | jq -r '.data[0].id')/sequence" "$TR" '{"scope":"ALL"}')" 403
+echo "== Mediciones y valuaciones"
+check "medición en la copia" "$(req POST "/measurements/$CP" "$TP" "{\"budget_item_id\":\"$IT\",\"measured_on\":\"2026-12-01\",\"length\":2,\"width\":3}" "$AV")" 201
+check "cantidad = largo × ancho" "$(body | jq -r .data.quantity)" 6.0000
+check "presupuestista no aprueba mediciones" "$(req POST "/measurements/$CP/approve" "$TP" "{\"ids\":[\"$(body | jq -r .data.id)\"]}" "$AV")" 403
+check "valuaciones de VIV-001" "$(req GET "/valuations/$PRJ" "$TP" "" "$AV")" 200
+check "valuación 1 aprobada" "$(body | jq -r '.data.valuations[0].status')" APPROVED
+V2=$(body | jq -r '.data.valuations[1].id')
+check "valuación 2 en borrador" "$(req GET "/valuations/$PRJ/$V2" "$TP" "" "$AV" >/dev/null; body | jq -r .data.valuation.status)" DRAFT
+check "carátula en PDF" "$(req GET "/valuations/$PRJ/$V2/export?doc=cover&format=pdf" "$TP" "" "$AV")" 200
+check "detalle en Excel" "$(req GET "/valuations/$PRJ/$V2/export?doc=detail&format=xlsx" "$TP" "" "$AV")" 200
+check "presupuestista no aprueba valuaciones" "$(req POST "/valuations/$PRJ/$V2/approve" "$TP" "" "$AV")" 403
+check "curva S con avance real" "$(req GET "/schedule/$PRJ/cashflow" "$TP" "" "$AV" >/dev/null; body | jq -r '.data.actual != null')" true
+check "residente: mediciones solo de su obra" "$(req GET '/project-picker?module=PRJ_MEASUREMENTS' "$TR" >/dev/null; body | jq -r '[.data[].code]|join(",")')" LAG-001
+check "residente no crea valuaciones" "$(req POST "/valuations/$(body | jq -r '.data[0].id')" "$TR" '{}')" 403
 check "presupuestista no protege" "$(req POST "/projects/$CP/budget/protect" "$TP" "" "$AV")" 403
 check "eliminar la copia" "$(req DELETE "/projects/$CP" "$TP" "" "$AV")" 200
 check "la original sigue" "$(req GET "/projects/$PRJ/budget" "$TP" "" "$AV")" 200

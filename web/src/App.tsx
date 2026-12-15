@@ -22,6 +22,11 @@ import { ScheduleProjectsPage } from '@/pages/schedule/ScheduleShell';
 import { GanttPage } from '@/pages/schedule/GanttPage';
 import { CashflowPage } from '@/pages/schedule/CashflowPage';
 import { ResourcesPage } from '@/pages/schedule/ResourcesPage';
+import { ValProjectsPage } from '@/pages/valuations/ValShell';
+import { ValuationsPage } from '@/pages/valuations/ValuationsPage';
+import { ValuationPage } from '@/pages/valuations/ValuationPage';
+import { AdvancesPage, DeductionsPage } from '@/pages/valuations/TermsPages';
+import { MeasurementsPage } from '@/pages/valuations/MeasurementsPage';
 import { CompanyProfilePage } from '@/pages/settings/CompanyProfilePage';
 import { ParametersPage } from '@/pages/settings/ParametersPage';
 import { RatesPage } from '@/pages/settings/RatesPage';
@@ -61,6 +66,15 @@ export function App() {
         <Route path="obras/presupuestos" element={m('PRJ_BUDGETS', <BudgetsPage />)} />
         <Route path="obras/presupuestos/:id" element={m('PRJ_BUDGETS', <BudgetPage />)} />
         <Route path="obras/presupuestos/:id/partidas/:itemId" element={m('PRJ_BUDGETS', <BudgetItemPage />)} />
+        <Route path="obras/mediciones" element={m('PRJ_MEASUREMENTS', <ValProjectsPage module="PRJ_MEASUREMENTS" />)} />
+        <Route path="obras/mediciones/:id" element={m('PRJ_MEASUREMENTS', <MeasurementsPage />)} />
+        <Route path="valuaciones/listado" element={m('VAL_VALUATIONS', <ValProjectsPage module="VAL_VALUATIONS" />)} />
+        <Route path="valuaciones/listado/:id" element={m('VAL_VALUATIONS', <ValuationsPage />)} />
+        <Route path="valuaciones/listado/:id/:vid" element={m('VAL_VALUATIONS', <ValuationPage />)} />
+        <Route path="valuaciones/anticipos" element={m('VAL_ADVANCES', <ValProjectsPage module="VAL_ADVANCES" />)} />
+        <Route path="valuaciones/anticipos/:id" element={m('VAL_ADVANCES', <AdvancesPage />)} />
+        <Route path="valuaciones/retenciones" element={m('VAL_DEDUCTIONS', <ValProjectsPage module="VAL_DEDUCTIONS" />)} />
+        <Route path="valuaciones/retenciones/:id" element={m('VAL_DEDUCTIONS', <DeductionsPage />)} />
         <Route path="cronograma/gantt" element={m('SCH_GANTT', <ScheduleProjectsPage module="SCH_GANTT" />)} />
         <Route path="cronograma/gantt/:id" element={m('SCH_GANTT', <GanttPage />)} />
         <Route path="cronograma/desembolsos" element={m('SCH_CASHFLOW', <ScheduleProjectsPage module="SCH_CASHFLOW" />)} />

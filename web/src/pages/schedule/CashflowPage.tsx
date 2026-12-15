@@ -29,6 +29,8 @@ export function CashflowPage() {
   const points = c.periods.map((x) => ({ label: periodLabel(x.key, unit), long: periodLabel(x.key, unit, true) }));
   const series: LineSeries[] = [{ name: 'Programado', values: c.periods.map((x) => Number(x.cumulativePct)), color: 'var(--viz-2)' }];
   if (b) series.push({ name: `Línea base: ${b.name}`, values: c.periods.map((x) => Number(x.baseCumulativePct)), color: 'var(--viz-1)' });
+  const a = c.actual;
+  if (a) series.push({ name: 'Valuado (real)', values: c.periods.map((x) => (x.actualCumulativePct === undefined ? null : Number(x.actualCumulativePct))), color: 'var(--viz-3)' });
   const save = async (format: string) => {
     setBusy(true);
     try { await download(`/schedule/${id}/cashflow/export`, { format, unit }); } catch (e) { notifyError(e, 'No se pudo descargar'); } finally { setBusy(false); }
@@ -69,6 +71,7 @@ export function CashflowPage() {
                     <Table.Th>{unit === 'MONTH' ? 'Mes' : 'Semana'}</Table.Th><Table.Th className="num">Desembolso</Table.Th><Table.Th className="num">%</Table.Th>
                     <Table.Th className="num">Acumulado</Table.Th><Table.Th className="num">% acumulado</Table.Th>
                     {b && <><Table.Th className="num">% línea base</Table.Th><Table.Th className="num">Diferencia</Table.Th></>}
+                    {a && <><Table.Th className="num">Valuado acumulado</Table.Th><Table.Th className="num">% valuado</Table.Th></>}
                   </Table.Tr></Table.Thead>
                   <Table.Tbody>
                     {c.periods.map((x, i) => {
@@ -78,6 +81,8 @@ export function CashflowPage() {
                           <Table.Td>{points[i].long}</Table.Td><Table.Td className="num">{num(x.amount, 2)}</Table.Td><Table.Td className="num">{num(x.pct, 2)}</Table.Td>
                           <Table.Td className="num">{num(x.cumulative, 2)}</Table.Td><Table.Td className="num">{num(x.cumulativePct, 2)} %</Table.Td>
                           {b && <><Table.Td className="num">{num(x.baseCumulativePct, 2)} %</Table.Td><Table.Td className="num">{diff > 0 ? '+' : ''}{num(diff, 2)}</Table.Td></>}
+                          {a && <><Table.Td className="num">{x.actualCumulative !== undefined ? num(x.actualCumulative, 2) : ''}</Table.Td>
+                            <Table.Td className="num">{x.actualCumulativePct !== undefined ? `${num(x.actualCumulativePct, 2)} %` : ''}</Table.Td></>}
                         </Table.Tr>
                       );
                     })}
@@ -103,7 +108,7 @@ export function CashflowPage() {
               </Table.ScrollContainer>
             )}
           </Paper>
-          <Text size="xs" c="dimmed" mt="xs">Montos sin IVA en {SYMBOL[cur]}, repartidos por igual entre los días laborables de cada partida. El avance real llegará con las valuaciones.</Text>
+          <Text size="xs" c="dimmed" mt="xs">Montos sin IVA en {SYMBOL[cur]}, repartidos por igual entre los días laborables de cada partida.{a ? ` Valuado (real): lo aprobado en valuaciones, ${num(a.pct, 2)} % del contrato, en el período donde termina cada una.` : ' El avance real aparece al aprobar valuaciones.'}</Text>
         </>
       )}
     </>

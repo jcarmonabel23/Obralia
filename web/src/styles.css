@@ -9,11 +9,11 @@ body { background: var(--mantine-color-body); }
 
 /* Gráficos y cronograma. Los colores se validaron para daltonismo sobre cada fondo (claro y oscuro). */
 :root {
-  --viz-1: #2a78d6; --viz-2: #c2410c; --viz-base: #a59d91; --viz-grid: #ebe8e3;
+  --viz-1: #2a78d6; --viz-2: #c2410c; --viz-3: #00b894; --viz-base: #a59d91; --viz-grid: #ebe8e3;
   --gantt-row: 30px; --gantt-weekend: rgba(120, 110, 95, 0.07);
 }
 [data-mantine-color-scheme='dark'] {
-  --viz-1: #3987e5; --viz-2: #e76624; --viz-base: #8f8679; --viz-grid: #34322f;
+  --viz-1: #3987e5; --viz-2: #e76624; --viz-3: #00a888; --viz-base: #8f8679; --viz-grid: #34322f;
   --gantt-weekend: rgba(255, 255, 255, 0.04);
 }
 .gantt { position: relative; }

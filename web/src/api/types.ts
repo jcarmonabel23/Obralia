@@ -105,10 +105,12 @@ export type PeriodUnit = 'WEEK' | 'MONTH';
 export interface CashPeriod {
   key: string; amount: string; pct: string; cumulative: string; cumulativePct: string;
   baseAmount?: string; baseCumulative?: string; baseCumulativePct?: string;
+  actualAmount?: string; actualCumulative?: string; actualCumulativePct?: string;
 }
 export interface Cashflow {
   summary: ScheduleSummary; unit: PeriodUnit; periods: CashPeriod[]; total: string;
   baseline: { name: string; total: string; currency: Currency } | null;
+  actual: { total: string; pct: string; until: string } | null;
   rows: { id: string; row_type: 'CHAPTER' | 'ITEM'; number: string; description: string; total: string; amounts: Record<string, string> }[];
 }
 export interface Histogram { days: number; peak: number; values: { peak: number; days: number }[] }
@@ -116,4 +118,45 @@ export interface ResourceRow extends Histogram { id: string; input_type: 'LABOR'
 export interface Resources {
   summary: ScheduleSummary; unit: PeriodUnit; periods: { key: string; workDays: number }[]; rows: ResourceRow[];
   totals: Record<'LABOR' | 'EQUIPMENT', Histogram>;
+}
+
+// --- Mediciones y valuaciones (fase 7) -----------------------------------------------------------
+export interface PickerProject { id: string; code: string; name: string; status: ProjectStatus; currency_code: Currency; start_date: string | null;
+  duration_days: number | null; subtotal: string; is_protected: boolean; client_name: string | null; city: string | null }
+export interface ValProject { id: string; code: string; name: string; status: ProjectStatus; currency_code: Currency; subtotal?: string; vat_pct?: string;
+  total?: string; is_protected: boolean; advance_pct?: string; rate_type?: RateType; start_date?: string | null }
+export type ValuationStatus = 'DRAFT' | 'SUBMITTED' | 'APPROVED';
+export type DeductionBase = 'GROSS' | 'NET' | 'VAT';
+export interface Deduction { id?: string; name: string; base: DeductionBase; pct: string; amount?: string }
+export interface ValuationHeader {
+  id: string; number: number; label: string | null; title: string; period_start: string; period_end: string; valuation_date: string; is_final: boolean;
+  status: ValuationStatus; currency_code: Currency; vat_pct: string; advance_pct: string; gross: string; amortization: string; net: string; vat: string;
+  deductions: string; payable: string; rate_type: RateType; rate: string | null; rate_date: string | null; submitted_at: string | null; approved_at: string | null;
+  return_reason: string | null; notes: string | null; created_by: string | null; submitted_by: string | null; approved_by: string | null;
+  people: { createdBy: string | null; submittedBy: string | null; approvedBy: string | null };
+}
+export interface AdvanceStatus { pct: string; agreed: string; received: string; amortized: string; balance: string }
+export interface ValuationsOverview {
+  contract: { subtotal: string; vatPct: string; total: string; protected: boolean; valued: string; valuedPct: string; remaining: string };
+  advance: AdvanceStatus; canCreate: boolean; valuations: ValuationHeader[];
+}
+export interface ValuationRow {
+  id: string; row_type: 'CHAPTER' | 'ITEM'; number: string; description: string; code?: string | null; unit_code?: string | null; unit_price?: string;
+  budget?: string; previous?: string; quantity?: string; accumulated?: string; remaining?: string; pct?: string | null; previousAmount?: string;
+  amount?: string; accumulatedAmount?: string; measured?: string | null; exceeds?: boolean;
+}
+export interface ValuationDetail {
+  valuation: ValuationHeader; rows: ValuationRow[]; deductions: Deduction[];
+  summary: { contract: string; previous: string; current: string; accumulated: string; accumulatedPct: string; remaining: string; over: number; pendingMeasurements: number;
+    advance: { pct: string; received: string; previous: string; current: string; balance: string } };
+  equivalent: { currency: Currency; rate: string; rateType: RateType; rateDate: string | null; estimated: boolean; gross: string; net: string; vat: string; deductions: string; payable: string } | null;
+}
+export interface AdvanceRow { id: string; received_on: string; reference: string | null; amount: string; notes: string | null }
+export interface MeasurementSummaryRow { id: string; row_type: 'CHAPTER' | 'ITEM'; number: string; description: string; code?: string | null; unit_code?: string | null;
+  budget?: string; approved?: string; draft?: string; count?: number; valued?: string; pct?: string | null }
+export interface MeasurementRow {
+  id: string; budget_item_id: string; measured_on: string; description: string | null; length: string | null; width: string | null; height: string | null;
+  times: string; quantity: string; status: 'DRAFT' | 'APPROVED'; valuation_id: string | null; created_by: string | null; item_description: string; unit_code: string | null;
+  item_code: string | null; valuation_number: number | null; valuation_label: string | null; valuation_status: ValuationStatus | null;
+  created_by_name: string | null; approved_by_name: string | null;
 }

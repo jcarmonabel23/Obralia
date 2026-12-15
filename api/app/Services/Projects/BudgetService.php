@@ -60,6 +60,9 @@ final class BudgetService
     {
         DB::transaction(function () use ($project, $on) {
             $p = Project::whereKey($project->id)->lockForUpdate()->firstOrFail();
+            if (! $on && \App\Models\Valuation::where('project_id', $p->id)->exists()) {
+                throw ApiException::conflict('HAS_VALUATIONS', 'La obra tiene valuaciones: su presupuesto ya no se desprotege. Los cambios de cantidades se hacen con aumentos y disminuciones.');
+            }
             $p->update(['is_protected' => $on, 'protected_at' => $on ? now() : null, 'protected_by' => $on ? app(RequestContext::class)->userId() : null]);
         });
     }
