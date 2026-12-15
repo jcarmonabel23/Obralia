@@ -9,7 +9,7 @@ independiente**: no comparte código, dependencias ni servicios con FabriHub ni 
 - **Multiempresa** desde el inicio: cada usuario elige la constructora con la que trabaja y sus permisos dependen de ella.
 - Rama de desarrollo: `dev` → `qa` → `main`.
 
-> **Estado (15/12/2026):** fases 0 a 10 terminadas (la 5, migración de datos de otro sistema, se retiró). Ver la tabla de la sección 8.
+> **Estado (15/12/2026):** fases 0 a 11 terminadas (la 5, migración de datos de otro sistema, se retiró). Ver la tabla de la sección 8.
 
 ---
 
@@ -173,8 +173,8 @@ por prefijo y con `*` para "contiene".
 | **8. Aumentos, disminuciones y obras extras** | Actas de cambio y partidas extra | ✅ Terminada (actas con aumentos, disminuciones y obras extras con análisis o precio convenido; PDF y Excel) |
 | **9. Reconsideraciones** | Fórmula polinómica por índices, por insumos y por diferencial cambiario | ✅ Terminada (una por valuación aprobada y método; descuento del anticipo; PDF y Excel) |
 | **10. Cierre de obra** | Cuadro de cierre, valuación final, acta | ✅ Terminada (liquidación, acta de terminación, bloqueo de la obra cerrada; PDF y Excel) |
-| **11. Tablero, alertas y reportes** | KPIs, alertas, catálogo de reportes | Siguiente |
-| **12. Producción** | Endurecimiento, `DEPLOY.md`, HTTPS, restauración de respaldos probada | Pendiente |
+| **11. Tablero, alertas y reportes** | KPIs, alertas, catálogo de reportes | ✅ Terminada (cartera con avance real y programado, alertas por usuario, catálogo de reportes; PDF y Excel) |
+| **12. Producción** | Endurecimiento, `DEPLOY.md`, HTTPS, restauración de respaldos probada | Siguiente |
 
 ## 9. Decisiones tomadas
 
@@ -232,3 +232,8 @@ por prefijo y con `*` para "contiene".
     avisan. Liquidación sin IVA: saldo = reconsideraciones aprobadas − anticipo por amortizar (positivo, a favor del
     contratista). Al aprobar se congelan cuadro, liquidación y tasa, la obra pasa a TERMINADA y no admite valuaciones,
     mediciones, actas ni reconsideraciones. Un cierre aprobado no se reabre.
+20. **Tablero (fase 11):** indicadores y alertas se calculan al consultar, sin tablas nuevas. Avance real = valuado
+    aprobado ÷ presupuesto original; programado = curva S del cronograma a hoy; atrasada si el desvío pasa de 10 puntos.
+    Alertas: por aprobar (solo a quien puede aprobar y no elaboró), devueltas (a quien elaboró), plazo vencido, atrasada,
+    sin valuar en 45 días, tasas manuales por aprobar y BCV con 4 días o más. Los totales se separan por moneda, sin
+    convertir. Los reportes por obra del catálogo usan la descarga de su módulo, con su permiso y alcance.

@@ -31,6 +31,8 @@ import { ChangeOrdersPage } from '@/pages/valuations/ChangeOrdersPage';
 import { EscalationsPage } from './pages/valuations/EscalationsPage';
 import { EscalationPage } from './pages/valuations/EscalationPage';
 import { ClosingPage } from './pages/valuations/ClosingPage';
+import { AlertsPage } from './pages/dashboard/AlertsPage';
+import { ReportsPage } from './pages/dashboard/ReportsPage';
 import { ChangeOrderPage } from '@/pages/valuations/ChangeOrderPage';
 import { CompanyProfilePage } from '@/pages/settings/CompanyProfilePage';
 import { ParametersPage } from '@/pages/settings/ParametersPage';
@@ -67,6 +69,9 @@ export function App() {
       <Route path="/cambiar-clave" element={<Protected><ChangePasswordPage /></Protected>} />
       <Route element={<Protected><AppLayout /></Protected>}>
         <Route index element={m('DASHBOARD', <DashboardPage />)} />
+        <Route path="tablero" element={<Navigate to="/" replace />} />
+        <Route path="tablero/alertas" element={m('DSH_ALERTS', <AlertsPage />)} />
+        <Route path="tablero/reportes" element={m('DSH_REPORTS', <ReportsPage />)} />
         <Route path="obras/listado" element={m('PRJ_PROJECTS', <ProjectsPage />)} />
         <Route path="obras/presupuestos" element={m('PRJ_BUDGETS', <BudgetsPage />)} />
         <Route path="obras/presupuestos/:id" element={m('PRJ_BUDGETS', <BudgetPage />)} />

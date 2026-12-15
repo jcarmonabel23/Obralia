@@ -106,6 +106,15 @@ es una obra terminada con valuación final, una reconsideración y su cierre apr
   abiertos y lo aprueba otra persona. Al aprobar, la obra queda terminada y cerrada a documentos nuevos.
 - **Descargas:** cuadro de cierre en PDF y Excel, acta de terminación en PDF.
 
+## Tablero, alertas y reportes
+
+- **Resumen e indicadores** (inicio): cartera de obras con contrato modificado, valuado, avance real contra lo
+  programado por el cronograma, desvío, plazo y documentos en trámite; totales por moneda. Descarga en PDF y Excel.
+- **Alertas** (también en la campana del encabezado): documentos por aprobar o devueltos, obras atrasadas, con plazo
+  vencido o sin valuar, y tasas por aprobar o desactualizadas. Cada una enlaza a la pantalla donde se atiende.
+- **Reportes:** catálogo con los reportes de la empresa (cartera de obras, registro de valuaciones) y los de cada
+  obra (presupuesto, APU, insumos, cronograma, mediciones, cierre), según los permisos de cada usuario.
+
 ## Pruebas
 
 ```bash

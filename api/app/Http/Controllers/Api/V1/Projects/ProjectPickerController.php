@@ -14,7 +14,7 @@ use Illuminate\Validation\Rule;
 /** Obras que el usuario puede abrir en una pantalla por obra (?module=VAL_VALUATIONS…), con el alcance de esa pantalla. */
 class ProjectPickerController extends Controller
 {
-    public const MODULES = ['PRJ_MEASUREMENTS', 'VAL_VALUATIONS', 'VAL_ADVANCES', 'VAL_DEDUCTIONS', 'VAL_CHANGES', 'ESC_ESCALATIONS', 'CLS_CLOSING'];
+    public const MODULES = ['DSH_REPORTS', 'PRJ_MEASUREMENTS', 'VAL_VALUATIONS', 'VAL_ADVANCES', 'VAL_DEDUCTIONS', 'VAL_CHANGES', 'ESC_ESCALATIONS', 'CLS_CLOSING'];
 
     private const FIELDS = ['id', 'code', 'name', 'status', 'currency_code', 'start_date', 'duration_days', 'subtotal', 'is_protected', 'client_name', 'city'];
 

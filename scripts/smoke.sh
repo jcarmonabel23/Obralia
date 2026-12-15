@@ -172,6 +172,20 @@ check "acta de terminación en PDF" "$(req GET "/closings/$CAS/export?doc=act&fo
 check "obra cerrada no admite valuaciones" "$(req POST "/valuations/$CAS" "$TP" "{}" "$AV")" 409
 check "código PROJECT_CLOSED" "$(body | jq -r .error.code)" PROJECT_CLOSED
 check "residente no ve cierres de otra empresa" "$(req GET "/closings/$CAS" "$TR")" 404
+
+echo "== Tablero, alertas y reportes"
+check "cartera de obras" "$(req GET /dashboard/portfolio "$TP" "" "$AV")" 200
+check "cartera: VIV-001 y CAS-001" "$(body | jq -r "[.data.projects[].code] as \$c|(\$c|index(\"VIV-001\")) != null and (\$c|index(\"CAS-001\")) != null")" true
+check "CAS-001 cerrada en la cartera" "$(body | jq -r ".data.projects[]|select(.code==\"CAS-001\")|.closed")" true
+check "VIV-001 con avance programado" "$(body | jq -r ".data.projects[]|select(.code==\"VIV-001\")|.programmedPct != null")" true
+check "alertas" "$(req GET /dashboard/alerts "$TP" "" "$AV")" 200
+check "alertas con conteo por nivel" "$(body | jq -r "(.data.counts|keys|sort|join(\",\"))")" "critical,info,warning"
+check "catálogo de reportes" "$(req GET /dashboard/reports "$TP" "" "$AV")" 200
+check "catálogo incluye la cartera" "$(body | jq -r "[.data[].code]|index(\"PORTFOLIO\") != null")" true
+check "cartera en PDF" "$(req GET "/dashboard/reports/PORTFOLIO?format=pdf" "$TP" "" "$AV")" 200
+check "registro de valuaciones en Excel" "$(req GET "/dashboard/reports/VALUATIONS?format=xlsx" "$TP" "" "$AV")" 200
+check "reporte inexistente" "$(req GET "/dashboard/reports/OTRO?format=pdf" "$TP" "" "$AV")" 404
+check "cartera del residente sin obras de otra empresa" "$(req GET /dashboard/portfolio "$TR" >/dev/null; body | jq -r "[.data.projects[].code]|index(\"VIV-001\") == null")" true
 check "residente: mediciones solo de su obra" "$(req GET '/project-picker?module=PRJ_MEASUREMENTS' "$TR" >/dev/null; body | jq -r '[.data[].code]|join(",")')" LAG-001
 check "residente no crea valuaciones" "$(req POST "/valuations/$(body | jq -r '.data[0].id')" "$TR" '{}')" 403
 check "presupuestista no protege" "$(req POST "/projects/$CP/budget/protect" "$TP" "" "$AV")" 403

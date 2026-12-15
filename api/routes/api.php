@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\V1\Dashboard\DashboardController;
 use App\Http\Controllers\Api\V1\Admin\AuditController;
 use App\Http\Controllers\Api\V1\Admin\CompaniesController;
 use App\Http\Controllers\Api\V1\Admin\ModulesController;
@@ -61,6 +62,13 @@ Route::middleware(['auth.token', 'throttle:api'])->group(function () {
     });
 
     Route::get('dashboard', [SystemController::class, 'dashboard'])->middleware('module:DASHBOARD,access');
+    Route::prefix('dashboard')->controller(DashboardController::class)->group(function () {
+        Route::get('portfolio', 'portfolio')->middleware('module:DSH_INDICATORS,view');
+        Route::get('portfolio/export', 'exportPortfolio')->middleware(['module:DSH_INDICATORS,download', 'throttle:export']);
+        Route::get('alerts', 'alerts')->middleware('module:DASHBOARD,access');
+        Route::get('reports', 'reports')->middleware('module:DSH_REPORTS,view');
+        Route::get('reports/{code}', 'report')->middleware(['module:DSH_REPORTS,download', 'throttle:export']);
+    });
     Route::get('rates/latest', [RatesController::class, 'latest']);
     Route::get('currencies', [RatesController::class, 'currencies']);
     Route::get('rates/convert', [RatesController::class, 'convert']);

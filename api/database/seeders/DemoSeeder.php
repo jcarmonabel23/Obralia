@@ -76,7 +76,7 @@ class DemoSeeder extends Seeder
             'SETTINGS' => ['SET_COMPANY', 'SET_PARAMETERS'],
             'RATES' => ['SET_CURRENCIES'],
             'AUDIT' => ['ADM_AUDIT'],
-            'DASH' => ['DASHBOARD'],
+            'DASH' => ['DASHBOARD', 'DSH_INDICATORS', 'DSH_ALERTS', 'DSH_REPORTS'],
             'PROJECTS' => ['PRJ_PROJECTS', 'PRJ_BUDGETS'],
             'SCHEDULE' => ['SCH_GANTT', 'SCH_CASHFLOW', 'SCH_RESOURCES'],
             'MEASURE' => ['PRJ_MEASUREMENTS'],

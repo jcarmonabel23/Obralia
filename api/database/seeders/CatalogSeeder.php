@@ -22,7 +22,10 @@ class CatalogSeeder extends Seeder
     {
         return [
             // code, parent, name, icon, route, scope, perms, order, offline message
-            ['DASHBOARD', null, 'Tablero', 'layout-dashboard', '/', 'company', ['access'], 10],
+            ['DASHBOARD', null, 'Tablero', 'layout-dashboard', '/tablero', 'company', ['access'], 10],
+            ['DSH_INDICATORS', 'DASHBOARD', 'Resumen e indicadores', 'chart-pie', '/', 'company', ['access', 'view', 'view_all', 'download'], 11],
+            ['DSH_ALERTS', 'DASHBOARD', 'Alertas', 'bell', '/tablero/alertas', 'company', ['access', 'view', 'view_all'], 12],
+            ['DSH_REPORTS', 'DASHBOARD', 'Reportes', 'report', '/tablero/reportes', 'company', ['access', 'view', 'view_all', 'download'], 13],
 
             ['PROJECTS', null, 'Obras y presupuestos', 'building-skyscraper', '/obras', 'company', ['access'], 20],
             ['PRJ_PROJECTS', 'PROJECTS', 'Obras', 'building', '/obras/listado', 'company', ['access', 'view', 'view_all', 'add_new', 'edit', 'delete', 'configure'], 21],
@@ -84,6 +87,7 @@ class CatalogSeeder extends Seeder
         foreach (self::PERMISSIONS as $slug => $name) {
             DB::table('catalogs_permissions')->updateOrInsert(['slug' => $slug], ['name' => $name, 'order_list' => ++$order]);
         }
+        $created = [];
         foreach (self::modules() as $m) {
             [$code, $parent, $name, $icon, $route, $scope, $perms, $ord] = $m;
             $offline = $m[8] ?? null;
@@ -93,9 +97,17 @@ class CatalogSeeder extends Seeder
                 'is_active' => true,
             ]);
             if (! $mod->exists) {
+                $created[] = $code;
                 $mod->fill(['name' => $name, 'order_list' => $ord, 'is_offline' => $offline !== null, 'offline_message' => $offline]);
             }
             $mod->save();
+        }
+        // Al instalar en una base existente, quien ya veía el tablero recibe sus nuevas pantallas con los mismos roles.
+        $new = array_values(array_filter($created, fn ($c) => str_starts_with($c, 'DSH_')));
+        foreach ($new as $code) {
+            DB::statement("INSERT INTO user_modules (user_id, company_id, module_code, role_ids, permissions, created_at, updated_at)
+                SELECT user_id, company_id, ?, role_ids, '[]'::jsonb, now(), now() FROM user_modules WHERE module_code = 'DASHBOARD'
+                ON CONFLICT (user_id, company_id, module_code) DO NOTHING", [$code]);
         }
         foreach (self::roles() as [$code, $name, $desc, $perms]) {
             $role = Role::firstOrNew(['code' => $code]);

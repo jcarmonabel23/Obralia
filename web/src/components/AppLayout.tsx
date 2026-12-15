@@ -2,9 +2,11 @@ import { useEffect, useMemo, useRef } from 'react';
 import { NavLink as RouterLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   AppShell, Badge, Burger, Group, Menu, NavLink, ScrollArea, SegmentedControl, Select, Text, Tooltip, UnstyledButton, Avatar, Box, ActionIcon, useMantineColorScheme,
+  Indicator,
 } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
-import { IconChevronDown, IconLogout, IconUserCircle, IconMoon, IconSun, IconBuildingFactory2 } from '@tabler/icons-react';
+import { IconBell, IconChevronDown, IconLogout, IconUserCircle, IconMoon, IconSun, IconBuildingFactory2 } from '@tabler/icons-react';
+import { useAlerts } from '@/lib/dashboard';
 import { api, notifyError, post } from '@/api/client';
 import type { SessionPayload } from '@/api/types';
 import { useSession } from '@/store/session';
@@ -82,6 +84,7 @@ export function AppLayout() {
               ))}
             </Group>
             <SegmentedControl size="xs" value={currency} onChange={(v) => setPrefs({ currency: v as 'USD' | 'VES' })} data={[{ value: 'USD', label: 'US$' }, { value: 'VES', label: 'Bs.' }]} aria-label="Moneda de visualización" />
+            {!!session.permissions.DASHBOARD && <AlertBell to={session.permissions.DSH_ALERTS ? '/tablero/alertas' : '/'} />}
             <ActionIcon variant="subtle" color="gray" onClick={toggleColorScheme} aria-label="Cambiar tema" visibleFrom="xs">
               {colorScheme === 'dark' ? <IconSun size={18} /> : <IconMoon size={18} />}
             </ActionIcon>
@@ -115,7 +118,7 @@ export function AppLayout() {
                 leftSection={<ModuleIcon name={p.icon} />} active={!p.isOffline && isActive(p.route)}
                 rightSection={p.isOffline ? <Badge size="xs" color="gray">Próx.</Badge> : null} c={p.isOffline ? 'dimmed' : undefined} />
             ) : (
-              <NavLink key={p.code} label={p.name} leftSection={<ModuleIcon name={p.icon} />} defaultOpened={loc.pathname.startsWith(p.route)} childrenOffset={18}>
+              <NavLink key={p.code} label={p.name} leftSection={<ModuleIcon name={p.icon} />} defaultOpened={loc.pathname.startsWith(p.route) || p.children.some((c) => isActive(c.route))} childrenOffset={18}>
                 {p.children.map((c) => (
                   <NavLink key={c.code} component={RouterLink} to={c.isOffline ? `/modulo/${c.code}` : c.route} label={c.name}
                     leftSection={<ModuleIcon name={c.icon} size={16} />} active={isActive(c.route)} />
@@ -125,7 +128,7 @@ export function AppLayout() {
           )}
         </AppShell.Section>
         <AppShell.Section>
-          <Text size="xs" c="dimmed" ta="center" py={6}>{company?.rif} · Obralia 0.10</Text>
+          <Text size="xs" c="dimmed" ta="center" py={6}>{company?.rif} · Obralia 0.11</Text>
         </AppShell.Section>
       </AppShell.Navbar>
 
@@ -154,4 +157,19 @@ function useIdleLogout(seconds: number) {
     reset();
     return () => { window.clearTimeout(timer.current); events.forEach((e) => window.removeEventListener(e, reset)); };
   }, [seconds, setSession]);
+}
+
+/** Campana con el número de alertas; en rojo si alguna es crítica. */
+function AlertBell({ to }: { to: string }) {
+  const q = useAlerts();
+  const navigate = useNavigate();
+  const n = q.data?.alerts.length ?? 0;
+  const critical = (q.data?.counts.critical ?? 0) > 0;
+  return (
+    <Tooltip label={n ? `${n} alerta${n === 1 ? '' : 's'}` : 'Sin alertas'}>
+      <Indicator disabled={!n} label={n > 99 ? '99+' : n} size={16} color={critical ? 'red' : 'orange'} offset={4}>
+        <ActionIcon variant="subtle" color="gray" onClick={() => navigate(to)} aria-label={`Alertas: ${n}`}><IconBell size={18} /></ActionIcon>
+      </Indicator>
+    </Tooltip>
+  );
 }
