@@ -17,7 +17,7 @@ class PriceBooks extends CrudPage
     protected function columns(): array
     {
         return [
-            ['key' => 'code', 'label' => 'Código', 'fn' => fn ($r) => '<b>'.e($r['code']).'</b>'.($r['is_default'] ? ' <span class="badge bg-ocre-50 text-ocre-800">Predeterminada</span>' : '')],
+            ['key' => 'code', 'label' => 'Código', 'fn' => fn ($r) => '<b>'.e($r['code']).'</b>'.($r['is_default'] ? ' '.Ui::badge('Predeterminada', 'ocre') : '')],
             ['key' => 'name', 'label' => 'Nombre'],
             ['key' => 'currency_code', 'label' => 'Moneda'],
             ['key' => 'price_date', 'label' => 'Fecha precios', 'type' => 'date', 'hide' => 'md'],

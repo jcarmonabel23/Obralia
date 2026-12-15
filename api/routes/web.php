@@ -36,10 +36,10 @@ Route::middleware('auth.web')->group(function () {
     $pages = [
         ['tablero/alertas', Livewire\Pending::class, 'DSH_ALERTS'],
         ['tablero/reportes', Livewire\Pending::class, 'DSH_REPORTS'],
-        ['obras/listado', Livewire\Pending::class, 'PRJ_PROJECTS'],
-        ['obras/presupuestos', Livewire\Pending::class, 'PRJ_BUDGETS'],
-        ['obras/presupuestos/{id}', Livewire\Pending::class, 'PRJ_BUDGETS'],
-        ['obras/presupuestos/{id}/partidas/{itemId}', Livewire\Pending::class, 'PRJ_BUDGETS'],
+        ['obras/listado', Livewire\Projects\Projects::class, 'PRJ_PROJECTS'],
+        ['obras/presupuestos', Livewire\Projects\Budgets::class, 'PRJ_BUDGETS'],
+        ['obras/presupuestos/{id}', Livewire\Projects\Budget::class, 'PRJ_BUDGETS'],
+        ['obras/presupuestos/{id}/partidas/{itemId}', Livewire\Projects\BudgetItem::class, 'PRJ_BUDGETS'],
         ['obras/mediciones', Livewire\Pending::class, 'PRJ_MEASUREMENTS'],
         ['obras/mediciones/{id}', Livewire\Pending::class, 'PRJ_MEASUREMENTS'],
         ['valuaciones/listado', Livewire\Pending::class, 'VAL_VALUATIONS'],
@@ -78,7 +78,9 @@ Route::middleware('auth.web')->group(function () {
         ['seguridad/empresas', Livewire\Admin\Companies::class, 'ADM_COMPANIES'],
         ['seguridad/auditoria', Livewire\Admin\Audit::class, 'ADM_AUDIT'],
     ];
-    $names = ['precios/partidas' => 'prices.items', 'precios/partidas/{id}' => 'prices.item'];
+    $names = ['obras/presupuestos' => 'budgets', 'obras/presupuestos/{id}' => 'budget', 'obras/presupuestos/{id}/partidas/{itemId}' => 'budget.item', 'precios/partidas' => 'prices.items', 'precios/partidas/{id}' => 'prices.item'];
+    Route::get('descargas/presupuesto/{id}', [App\Http\Controllers\Web\DownloadController::class, 'budget'])->middleware('throttle:export')->name('budget.export');
+
     foreach ($pages as [$uri, $component, $module]) {
         $r = Route::get($uri, $component)->middleware("module:{$module},access")->defaults('module', $module);
         isset($names[$uri]) && $r->name($names[$uri]);

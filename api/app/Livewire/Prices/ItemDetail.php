@@ -39,9 +39,11 @@ class ItemDetail extends Component
         $this->item();
     }
 
+    private ?array $loaded = null;
+
     protected function item(): array
     {
-        return once(fn () => $this->api('GET', "prices/items/{$this->itemId}")['data']);
+        return $this->loaded ??= $this->api('GET', "prices/items/{$this->itemId}")['data'];
     }
 
     protected function savedLines(): array
@@ -100,6 +102,7 @@ class ItemDetail extends Component
 
     public function render()
     {
+        $this->loaded = null;
         $t = $this->item();
         $a = null;
         $apuError = null;

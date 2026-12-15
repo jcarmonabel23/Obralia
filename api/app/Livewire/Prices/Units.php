@@ -22,7 +22,7 @@ class Units extends CrudPage
 
     public static function active(bool $on, string $yes, string $no): string
     {
-        return $on ? '<span class="badge bg-teal-50 text-teal-800 dark:bg-teal-900/40 dark:text-teal-200">'.$yes.'</span>' : '<span class="badge bg-zinc-100 text-zinc-600 dark:bg-zinc-700 dark:text-zinc-300">'.$no.'</span>';
+        return \App\Support\Web\Ui::badge($on ? $yes : $no, $on ? 'teal' : 'gray');
     }
 
     protected function fields(): array

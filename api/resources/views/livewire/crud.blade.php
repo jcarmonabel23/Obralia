@@ -47,7 +47,7 @@
               </td>
             </tr>
           @empty
-            <x-empty :cols="count($columns) + 1" />
+            <x-empty :cols="count($columns) + 1" :text="$c['empty'] ?? 'Sin registros.'" />
           @endforelse
         </tbody>
       </table>
