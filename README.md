@@ -13,8 +13,15 @@ Sistema web de presupuesto y control de obras, multiempresa y multimoneda
 
 ```bash
 cp .env.example .env          # cambie APP_KEY y las contraseñas DB_*
-docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build
+docker compose up -d --build  # uso normal: el código va dentro de la imagen
 ```
+
+- **Uso normal** (probar la aplicación): el código va dentro de la imagen, con OPcache sin revalidar y Laravel
+  cacheado (configuración, rutas, vistas y eventos). Las páginas responden en 0,1–0,3 s. Tras cambiar el código:
+  `docker compose up -d --build`.
+- **Desarrollo** (editar y ver los cambios al instante): `docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d`
+  monta `api/` en el contenedor. En Windows y macOS esa carpeta compartida es muy lenta (cada página tarda segundos),
+  así que úselo solo mientras edita. Las pruebas usan este modo (ver *Pruebas*).
 
 - Aplicación: http://localhost:8088 (API en http://localhost:8088/api/v1) · Correo de desarrollo (OTP): http://localhost:8027
 - Detrás de un proxy inverso con TLS, defina `TRUSTED_PROXIES` (su IP o `*`) y `AUTH_COOKIE_SECURE=true`.

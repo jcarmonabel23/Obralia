@@ -15,14 +15,23 @@ wait_db() {
   done
 }
 
+# Con el código dentro de la imagen (PHP_OPCACHE_VALIDATE=0) se cachean configuración, rutas, vistas y eventos.
+# Con el código montado (desarrollo) no: los cambios deben verse al instante.
+cache_app() {
+  if [ "$PHP_OPCACHE_VALIDATE" = "0" ]; then
+    php artisan optimize >/dev/null
+    chown -R www-data:www-data storage/framework bootstrap/cache 2>/dev/null || true
+  fi
+}
+
 case "$1" in
   web)
     wait_db
-    if [ "$APP_ENV" = "production" ]; then php artisan config:cache && php artisan route:cache; fi
+    cache_app
     php-fpm -D
     exec nginx -g 'daemon off;'
     ;;
-  queue)     wait_db; exec php artisan queue:work --tries=3 --max-time=3600 ;;
+  queue)     wait_db; cache_app; exec php artisan queue:work --tries=3 --max-time=3600 ;;
   scheduler) wait_db; exec php artisan schedule:work ;;
   migrate)
     wait_db
