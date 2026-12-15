@@ -63,12 +63,12 @@ Route::middleware('auth.web')->group(function () {
         ['cronograma/desembolsos/{id}', Livewire\Pending::class, 'SCH_CASHFLOW'],
         ['cronograma/recursos', Livewire\Pending::class, 'SCH_RESOURCES'],
         ['cronograma/recursos/{id}', Livewire\Pending::class, 'SCH_RESOURCES'],
-        ['precios/bases', Livewire\Pending::class, 'PRC_BOOKS'],
-        ['precios/insumos', Livewire\Pending::class, 'PRC_INPUTS'],
-        ['precios/partidas', Livewire\Pending::class, 'PRC_ITEMS'],
-        ['precios/partidas/{id}', Livewire\Pending::class, 'PRC_ITEMS'],
-        ['precios/familias', Livewire\Pending::class, 'PRC_FAMILIES'],
-        ['precios/unidades', Livewire\Pending::class, 'PRC_UNITS'],
+        ['precios/bases', Livewire\Prices\PriceBooks::class, 'PRC_BOOKS'],
+        ['precios/insumos', Livewire\Prices\Inputs::class, 'PRC_INPUTS'],
+        ['precios/partidas', Livewire\Prices\Items::class, 'PRC_ITEMS'],
+        ['precios/partidas/{id}', Livewire\Prices\ItemDetail::class, 'PRC_ITEMS'],
+        ['precios/familias', Livewire\Prices\Families::class, 'PRC_FAMILIES'],
+        ['precios/unidades', Livewire\Prices\Units::class, 'PRC_UNITS'],
         ['parametros/empresa', Livewire\Settings\CompanyProfile::class, 'SET_COMPANY'],
         ['parametros/generales', Livewire\Settings\Parameters::class, 'SET_PARAMETERS'],
         ['parametros/tasas', Livewire\Settings\Rates::class, 'SET_CURRENCIES'],
@@ -78,7 +78,9 @@ Route::middleware('auth.web')->group(function () {
         ['seguridad/empresas', Livewire\Admin\Companies::class, 'ADM_COMPANIES'],
         ['seguridad/auditoria', Livewire\Admin\Audit::class, 'ADM_AUDIT'],
     ];
+    $names = ['precios/partidas' => 'prices.items', 'precios/partidas/{id}' => 'prices.item'];
     foreach ($pages as [$uri, $component, $module]) {
-        Route::get($uri, $component)->middleware("module:{$module},access")->defaults('module', $module);
+        $r = Route::get($uri, $component)->middleware("module:{$module},access")->defaults('module', $module);
+        isset($names[$uri]) && $r->name($names[$uri]);
     }
 });

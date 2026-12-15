@@ -138,6 +138,11 @@ abstract class CrudPage extends Component
         $this->resetErrorBag();
         $this->editId = $id;
         $this->form = $this->toForm($this->find($id));
+        foreach ($this->fields() as $f) {
+            if (($f['type'] ?? '') === 'date' && ! empty($this->form[$f['name']])) {
+                $this->form[$f['name']] = substr((string) $this->form[$f['name']], 0, 10);
+            }
+        }
         $this->modal = true;
     }
 
