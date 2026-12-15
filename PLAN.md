@@ -9,26 +9,22 @@ independiente**: no comparte código, dependencias ni servicios con FabriHub ni 
 - **Multiempresa** desde el inicio: cada usuario elige la constructora con la que trabaja y sus permisos dependen de ella.
 - Rama de desarrollo: `dev` → `qa` → `main`.
 
-> **Estado (15/12/2026):** fases 0 a 11 terminadas; fase 12 (interfaz web en Laravel) en curso (la 5, migración de datos de otro sistema, se retiró). Ver la tabla de la sección 8.
+> **Estado (15/12/2026):** fases 0 a 12 terminadas (la 5, migración de datos de otro sistema, se retiró); la interfaz web es Blade + Livewire dentro de la aplicación Laravel. Falta la fase 13 (producción). Ver la tabla de la sección 8.
 
 ---
 
 ## 1. Arquitectura
 
-Dos proyectos independientes en el mismo repositorio, cada uno con su Dockerfile y su ciclo propio:
+Una aplicación Laravel (`api/`) que sirve la interfaz web y la API REST, con su Dockerfile propio:
 
 ```
- Navegador
-    │ http(s)://obralia  (un solo origen)
+ Navegador / otros clientes
+    │ http(s)://obralia  (un solo origen; TLS en un proxy inverso delante)
     ▼
-┌───────────────────────────────┐  web/  — SPA React + Mantine (Vite), servida por nginx.
-│ nginx (contenedor web)        │  Reenvía /api/* a la API. CSP estricta, sin CORS.
-└──────────────┬────────────────┘
-               │ /api/v1  (JSON, Bearer + cookie httpOnly de refresh)
-┌──────────────▼────────────────┐  api/  — Laravel 12 (PHP 8.4) API REST versionada, sin vistas web.
-│ nginx + php-fpm (contenedor)  │  Controllers delgados → Services. Cualquier cliente (web, móvil,
-│ + queue worker + scheduler    │  integraciones) usa la misma API.
-└──────────────┬────────────────┘
+┌───────────────────────────────┐  api/  — Laravel 12 (PHP 8.4).
+│ nginx + php-fpm (contenedor)  │  Interfaz web: Blade + Livewire 3 (Alpine) + Tailwind 4, sesión de Laravel
+│ + queue worker + scheduler    │  enlazada a user_sessions, CSP estricta. API REST /api/v1 (Bearer + cookie
+└──────────────┬────────────────┘  httpOnly de refresh) para móvil e integraciones. Ambas usan los mismos Services.
                │ PDO pgsql (red interna "datos", sin salida)
 ┌──────────────▼────────────────┐
 │ PostgreSQL 16                 │  Rol owner (migraciones) y rol app (solo DML). RLS FORCE por empresa,
@@ -36,18 +32,18 @@ Dos proyectos independientes en el mismo repositorio, cada uno con su Dockerfile
    + mailpit (dev) · backup (pg_dump diario 7d/4s/6m) · pgAdmin (perfil tools)
 ```
 
-**Decisión tomada:** API independiente + SPA separada (en vez de Inertia), para que la API sea un
-proyecto autónomo y reutilizable por otros clientes. Se evita CORS sirviendo ambos bajo el mismo origen.
+**Decisión tomada:** la interfaz web vive en la misma aplicación Laravel (fase 12; antes era una SPA React aparte en
+`web/`). La API REST se mantiene como contrato estable para otros clientes. Sin CORS: todo bajo el mismo origen.
 
 ## 2. Stack
 
 | Capa | Tecnología |
 |---|---|
-| API (`api/`) | Laravel 12, PHP 8.4, `brick/math` (decimales exactos), colas en base de datos, Scheduler, tokens opacos propios (sin JWT ni Sanctum) |
-| Web (`web/`) | React 18 + TypeScript, Vite 6, Mantine 7, Tabler Icons, TanStack Query 5, Zustand, React Router 6 |
+| Aplicación (`api/`) | Laravel 12, PHP 8.4, `brick/math` (decimales exactos), colas en base de datos, Scheduler, tokens opacos propios (sin JWT ni Sanctum) |
+| Interfaz web (`api/resources`) | Blade + Livewire 3 (con Alpine), Tailwind 4, Vite 6, íconos Tabler en SVG; gráficos (Gantt, curva S, histogramas) en SVG generado en el servidor |
 | BD | PostgreSQL 16; migraciones Laravel con SQL crudo para RLS, funciones y triggers |
 | Pruebas | PHPUnit (cálculo, parsers de tasas, autenticación, aislamiento por empresa) + `scripts/smoke.sh` end-to-end |
-| Infra | Docker Compose: `db`, `migrate`, `api`, `queue`, `scheduler`, `web`, `mailpit`, `backup`, `pgadmin` (perfil tools) |
+| Infra | Docker Compose: `db`, `migrate`, `api`, `queue`, `scheduler`, `mailpit`, `backup`, `pgadmin` (perfil tools) |
 | Reportes (fase 4+) | PDF con dompdf, Excel con PhpSpreadsheet |
 
 ## 3. Seguridad y permisos
@@ -56,9 +52,9 @@ proyecto autónomo y reutilizable por otros clientes. Se evita CORS sirviendo am
 |---|---|
 | **1. Identidad** | Login email + contraseña (bcrypt 12). Política: ≥10 caracteres, mayúscula, número y símbolo. **Cambio obligatorio** en el primer ingreso. `users_passwords_history`: no reutilizar las últimas 5 |
 | **2. Segundo factor** | **OTP de 6 dígitos por correo**, guardado hasheado, vence a los 5 min, 3 intentos (`users_otp`) |
-| **3. Sesión** | Token de acceso opaco de 15 min (solo en memoria del navegador) + token de refresh rotativo de 8 h en cookie `httpOnly; SameSite=Strict` limitada a `/api/v1/auth`. Ambos se guardan hasheados (SHA-256). Reutilizar un refresh ya rotado revoca la sesión (robo). Cierre por inactividad (30 min), "cerrar todas las sesiones" y revocación por sesión |
+| **3. Sesión** | Interfaz web: sesión de Laravel (cookie httpOnly, regenerada al ingresar) enlazada a una fila de `user_sessions`. API: token de acceso opaco de 15 min (solo en memoria del navegador) + token de refresh rotativo de 8 h en cookie `httpOnly; SameSite=Strict` limitada a `/api/v1/auth`. Ambos se guardan hasheados (SHA-256). Reutilizar un refresh ya rotado revoca la sesión (robo). Cierre por inactividad (30 min), "cerrar todas las sesiones" y revocación por sesión |
 | **4. Fuerza bruta** | 5 intentos fallidos bloquean la cuenta 15 min. `RateLimiter` por IP en `/login`, `/otp`, `/forgot-password`. Todo en `users_auth_history` (IP, user-agent, trace_id) |
-| **5. RBAC por módulo y por empresa** | `catalogs_modules` (árbol módulo → pantalla), `catalogs_permissions` (slugs `access, view, view_all, add_new, edit, delete, download, import, approve, close, configure`), `catalogs_roles.permissions` y `users_modules(role_ids[], permissions[])`. **Permisos efectivos = unión de roles + extras**, resueltos al iniciar sesión y cacheados. Las asignaciones (`user_modules`) son **por empresa**: un usuario puede ser presupuestista en una constructora y consulta en otra. Administrador de empresa = todos los permisos de su empresa; administrador de plataforma = todo. Backend: middleware `module:PRC_INPUTS,edit` en cada ruta. Front: `useCan()`, `RequireModule`, menú filtrado. El front sólo oculta; autoriza el backend |
+| **5. RBAC por módulo y por empresa** | `catalogs_modules` (árbol módulo → pantalla), `catalogs_permissions` (slugs `access, view, view_all, add_new, edit, delete, download, import, approve, close, configure`), `catalogs_roles.permissions` y `users_modules(role_ids[], permissions[])`. **Permisos efectivos = unión de roles + extras**, resueltos al iniciar sesión y cacheados. Las asignaciones (`user_modules`) son **por empresa**: un usuario puede ser presupuestista en una constructora y consulta en otra. Administrador de empresa = todos los permisos de su empresa; administrador de plataforma = todo. Backend: middleware `module:PRC_INPUTS,edit` en cada ruta. Interfaz web: menú filtrado, `Ui::can()` en las vistas y permiso de cada acción de Livewire; ocultar no basta, autoriza el servidor |
 | **6. Alcance de datos** | `users_projects`: un residente/inspector sólo ve sus obras. `view` = lo propio, `view_all` = todo |
 | **7. Segregación de funciones** | Quien elabora una valuación no la aprueba; quien carga una tasa manual no la aprueba; cerrar una obra exige `close`. Presupuesto **protegido** sólo se modifica con `configure` |
 | **8. Auditoría** | Middleware `TraceId` (`x-trace-id`) + `trace_api_logs`. Trigger genérico `fn_audit()` (old/new JSONB) en tablas de negocio; un middleware hace `SET LOCAL app.user_id/app.company_id` en cada transacción. El rol de la app no puede `UPDATE/DELETE` en `audit_log`. `metrics_module_usage` registra visitas |
@@ -140,17 +136,15 @@ updated_at/by`, `COMMENT ON` en todas las columnas, `company_id` + RLS en tablas
 | Reconsideración polinómica | `EscalationService` | Coeficientes de incidencia por familia a partir del APU; P = P0 × Σ(coef × I1/I0); descuento por anticipo recibido (Art. 62, Decreto 1.417); verificación "OK/ERROR" cuando hay insumos sin familia o precios asumidos |
 | Cierre | `ClosingService` | Original + aumentos + extras − disminuciones vs. valuado; saldo a favor/en contra |
 
-## 7. Cliente web (`web/`)
+## 7. Interfaz web (`api/`, Blade + Livewire)
 
 ```
-web/src/
-  api/         cliente HTTP (Bearer, X-Company-Id, renovación automática con la cookie de refresh), tipos
-  store/       sesión (Zustand): usuario, empresa activa, permisos, moneda y tasa de visualización
-  components/  AppLayout (menú por permisos, selector de empresa, US$/Bs, tasas BCV/paralela), CrudPage,
-               DataTable, Fields, RequireModule, BookSelect
-  pages/       auth/ (ingreso + OTP, cambio de clave), Dashboard, prices/ (bases, insumos, partidas + APU,
-               familias e índices, unidades), settings/ (empresa, parámetros/bonos/firmas,
-               tasas), admin/ (usuarios y permisos por empresa, roles, módulos, empresas, auditoría), account/
+api/app/Livewire/       una clase por pantalla: Auth, Account, Admin, Settings, Prices, Projects, Schedule,
+                        Valuations, Escalations, Closing, Dashboard (+ Home); base Component (permisos, toasts,
+                        llamadas en proceso a la API con App\Support\Web\Api) y CrudPage para listados
+api/resources/views/    layout (menú por permisos, selector de empresa, US$/Bs., tasas, alertas), livewire/ y partials/
+api/app/Http/Controllers/Web/DownloadController.php   descargas PDF/Excel con el permiso de cada módulo
+api/routes/web.php      rutas en español con el middleware module:CÓDIGO,access
 ```
 
 Paleta propia ocre/terracota, Inter, modo claro/oscuro. La ficha de partida muestra el APU
@@ -174,14 +168,15 @@ por prefijo y con `*` para "contiene".
 | **9. Reconsideraciones** | Fórmula polinómica por índices, por insumos y por diferencial cambiario | ✅ Terminada (una por valuación aprobada y método; descuento del anticipo; PDF y Excel) |
 | **10. Cierre de obra** | Cuadro de cierre, valuación final, acta | ✅ Terminada (liquidación, acta de terminación, bloqueo de la obra cerrada; PDF y Excel) |
 | **11. Tablero, alertas y reportes** | KPIs, alertas, catálogo de reportes | ✅ Terminada (cartera con avance real y programado, alertas por usuario, catálogo de reportes; PDF y Excel) |
-| **12. Interfaz web en Laravel** | Reemplazar la SPA React (`web/`) por Blade + Livewire dentro de `api/`, pantalla por pantalla: 12.1 base (ingreso, sesión, menú, mi cuenta); 12.2 seguridad y parámetros; 12.3 base de precios; 12.4 obras y presupuesto; 12.5 cronograma; 12.6 mediciones y valuaciones; 12.7 modificaciones, reconsideraciones y cierre; 12.8 tablero, alertas y reportes; 12.9 retiro de `web/` | En curso (12.1–12.8 ✅) |
+| **12. Interfaz web en Laravel** | Reemplazar la SPA React (`web/`) por Blade + Livewire dentro de `api/`, pantalla por pantalla: 12.1 base (ingreso, sesión, menú, mi cuenta); 12.2 seguridad y parámetros; 12.3 base de precios; 12.4 obras y presupuesto; 12.5 cronograma; 12.6 mediciones y valuaciones; 12.7 modificaciones, reconsideraciones y cierre; 12.8 tablero, alertas y reportes; 12.9 retiro de `web/` | ✅ Terminada |
 | **13. Producción** | Endurecimiento, `DEPLOY.md`, HTTPS, restauración de respaldos probada | Pendiente |
 
 ## 9. Decisiones tomadas
 
 1. **Independencia total de FabriHub:** sin código, paquetes ni servicios compartidos. Solo se conservan ideas
    generales de seguridad (OTP, RBAC por módulo, RLS, auditoría), implementadas desde cero.
-2. **API como proyecto propio** (`api/`, Laravel) y **SPA separada** (`web/`), en vez de Inertia.
+2. **API REST propia** (`api/`, Laravel) para cualquier cliente. La SPA separada (`web/`) se reemplazó en la fase 12 por la
+   interfaz Blade + Livewire en la misma aplicación (decisión 21).
 3. **Multiempresa desde el inicio**, con permisos atados a la empresa activa y tres empresas de prueba.
 4. **Tasas BCV y paralela:** BCV desde bcv.org.ve (la imagen incluye el certificado intermedio que su servidor
    no envía) y paralela/oficial desde ve.dolarapi.com; cargas manuales con segregación de funciones.
@@ -243,5 +238,6 @@ por prefijo y con `*` para "contiene".
     HTTP). La sesión web es una sesión de Laravel enlazada a una fila de `user_sessions` creada con el mismo flujo de
     contraseña + OTP (`AuthFlow`), así que aplican la misma inactividad, revocación y bitácora. Cada acción de Livewire
     vuelve a pasar por la autenticación y por el permiso del módulo de su página, y comprueba el permiso de la acción
-    (editar, aprobar…). La API REST se mantiene para otros clientes. Durante la migración la nueva interfaz se publica en
-    el puerto 8089 y la React sigue en el 8088.
+    (editar, aprobar…). La API REST se mantiene para otros clientes. Terminada la migración (12.9) se retiró `web/`: la aplicación
+    se publica en el 8088. Solo se confía en `X-Forwarded-*` si se define `TRUSTED_PROXIES` (proxy inverso con TLS);
+    `AUTH_COOKIE_SECURE` marca como seguras la cookie de refresh y la de sesión web.

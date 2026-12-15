@@ -1,5 +1,5 @@
 #!/bin/sh
-# Prueba end-to-end de la API contra los contenedores (requiere datos demo: SEED_DEMO=true).
+# Prueba end-to-end de la interfaz web y la API contra los contenedores (requiere datos demo: SEED_DEMO=true).
 # Uso: docker run --rm --network obralia_app -v "$PWD/scripts:/s:ro" alpine:3.20 sh -c "apk add -q curl jq && sh /s/smoke.sh"
 set -u
 API="${API:-http://api:8080/api/v1}"
@@ -37,6 +37,20 @@ login() { # correo clave -> token (y deja /tmp/session)
 
 echo "== Salud"
 check "health" "$(req GET /health)" 200
+
+echo "== Interfaz web"
+WEB="${WEB:-${API%/api/v1}}"
+hdr() { curl -s -o /dev/null -D - "$WEB$1"; }
+code() { curl -s -o /dev/null -w '%{http_code}' "$WEB$1"; }
+check "inicio sin sesión -> ingreso" "$(curl -s -o /dev/null -w '%{redirect_url}' "$WEB/" | sed 's#.*/##')" ingresar
+check "pantalla de ingreso" "$(code /ingresar)" 200
+check "página protegida sin sesión -> 302" "$(code /obras/listado)" 302
+hdr /ingresar > /tmp/h
+grep -qi '^content-security-policy:.*frame-ancestors' /tmp/h && ok "CSP en la interfaz" || bad "CSP en la interfaz"
+grep -qi '^x-frame-options: DENY' /tmp/h && ok "X-Frame-Options" || bad "X-Frame-Options"
+grep -qi '^set-cookie:.*httponly' /tmp/h && ok "cookie de sesión httpOnly" || bad "cookie de sesión httpOnly"
+CSS=$(curl -s "$WEB/ingresar" | grep -o '/build/assets/[^"]*\.css' | head -1)
+check "recursos compilados" "$(code "$CSS")" 200
 
 echo "== Autenticación"
 check "sin token -> 401" "$(req GET /auth/me)" 401

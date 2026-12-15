@@ -5,10 +5,9 @@ Sistema web de presupuesto y control de obras, multiempresa y multimoneda
 
 | Carpeta | Qué es |
 |---|---|
-| `api/` | **API REST independiente** (Laravel 12, PHP 8.4, PostgreSQL 16). Prefijo `/api/v1`. |
-| `web/` | **Cliente web independiente** (React + TypeScript + Mantine, Vite). Consume solo la API. |
+| `api/` | Aplicación Laravel 12 (PHP 8.4, PostgreSQL 16): **interfaz web** (Blade + Livewire 3 + Tailwind 4) y **API REST** para otros clientes (prefijo `/api/v1`). |
 | `deploy/` | Inicialización de la base (roles `owner`/`app`) y script de respaldos. |
-| `scripts/smoke.sh` | Prueba end-to-end de la API contra los contenedores. |
+| `scripts/` | `smoke.sh`: prueba end-to-end de la interfaz y la API contra los contenedores; `build-icons.mjs`: genera los íconos. |
 
 ## Arranque (Docker)
 
@@ -17,7 +16,8 @@ cp .env.example .env          # cambie APP_KEY y las contraseñas DB_*
 docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build
 ```
 
-- Aplicación: http://localhost:8088 · Correo de desarrollo (OTP): http://localhost:8027
+- Aplicación: http://localhost:8088 (API en http://localhost:8088/api/v1) · Correo de desarrollo (OTP): http://localhost:8027
+- Detrás de un proxy inverso con TLS, defina `TRUSTED_PROXIES` (su IP o `*`) y `AUTH_COOKIE_SECURE=true`.
 - `migrate` ejecuta las migraciones y `obralia:install` (catálogos + administrador). Con `SEED_DEMO=true`
   carga además los datos de prueba.
 - Generar `APP_KEY`: `docker compose run --rm migrate php artisan key:generate --show`.
@@ -122,12 +122,6 @@ es una obra terminada con valuación final, una reconsideración y su cierre apr
 docker compose -f docker-compose.yml -f docker-compose.dev.yml run --rm --no-deps migrate php artisan test
 # End-to-end contra los contenedores (requiere datos demo y AUTH_IP_PER_MINUTE alto en .env)
 docker run --rm --network obralia_app -v "$PWD/scripts:/s:ro" alpine:3.20 sh -c "apk add -q curl jq && sh /s/smoke.sh"
-# Cliente web
-cd web && npm ci && npm run build
-```
-
-## Desarrollo del cliente web sin Docker
-
-```bash
-cd web && npm install && npm run dev    # http://localhost:5173, reenvía /api a http://localhost:8088
+# Interfaz web (Tailwind + Livewire, con Vite): la imagen la compila sola; en desarrollo, tras cambiar vistas o estilos:
+cd api && npm ci && npm run build
 ```

@@ -34,7 +34,11 @@ return Application::configure(basePath: dirname(__DIR__))
             'auth.web' => AuthenticateWeb::class,
             'module' => RequireModulePermission::class,
         ]);
-        $middleware->trustProxies(at: '*');
+        // Solo se confía en X-Forwarded-* si hay un proxy inverso delante (TRUSTED_PROXIES: '*' o lista de IP/CIDR).
+        // Sin él, la IP del cliente es la de la conexión y no se puede falsificar para eludir los límites por IP.
+        if ($proxies = env('TRUSTED_PROXIES')) {
+            $middleware->trustProxies(at: $proxies === '*' ? '*' : array_map('trim', explode(',', $proxies)));
+        }
         $middleware->encryptCookies(except: ['obralia_rt']);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

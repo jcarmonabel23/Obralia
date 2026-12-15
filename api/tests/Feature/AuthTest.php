@@ -31,6 +31,14 @@ class AuthTest extends ObraliaTestCase
         $this->postJson('/api/v1/auth/login', ['email' => 'ana@test.local', 'password' => self::PASS])->assertStatus(423);
     }
 
+    public function test_forwarded_for_is_ignored_without_trusted_proxies(): void
+    {
+        $this->user('ana@test.local');
+        $this->withHeader('X-Forwarded-For', '203.0.113.9')
+            ->postJson('/api/v1/auth/login', ['email' => 'ana@test.local', 'password' => 'mala'])->assertStatus(401);
+        $this->assertSame('127.0.0.1', \Illuminate\Support\Facades\DB::table('auth_histories')->latest('created_at')->value('ip'));
+    }
+
     public function test_otp_wrong_code_and_single_use(): void
     {
         $this->user('ana@test.local');

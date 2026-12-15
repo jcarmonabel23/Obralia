@@ -5,8 +5,6 @@ services:
     volumes: ["./api:/var/www/html"]
   api:
     volumes: ["./api:/var/www/html"]
-    # Interfaz web Laravel (Livewire) mientras dura la migración; la de React sigue en WEB_PORT.
-    ports: ["127.0.0.1:${API_WEB_PORT:-8089}:8080"]
     environment: { APP_DEBUG: "true", PHP_OPCACHE_VALIDATE: "1" }
   queue:
     volumes: ["./api:/var/www/html"]

@@ -169,7 +169,7 @@ return [
     |
     */
 
-    'secure' => env('SESSION_SECURE_COOKIE'),
+    'secure' => env('SESSION_SECURE_COOKIE', env('AUTH_COOKIE_SECURE', env('APP_ENV') === 'production')),
 
     /*
     |--------------------------------------------------------------------------

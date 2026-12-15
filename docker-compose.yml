@@ -1,4 +1,4 @@
-# Obralia: orquestación local. api/ y web/ son proyectos independientes con su propio Dockerfile.
+# Obralia: orquestación local. api/ sirve la interfaz web (Blade + Livewire) y la API REST /api/v1.
 name: obralia
 
 x-api-env: &api-env
@@ -7,7 +7,7 @@ x-api-env: &api-env
   APP_KEY: ${APP_KEY}
   APP_DEBUG: ${APP_DEBUG:-false}
   APP_URL: ${APP_URL:-http://localhost:8088}
-  FRONTEND_URL: ${FRONTEND_URL:-http://localhost:8088}
+  TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
   DB_CONNECTION: pgsql
   DB_HOST: db
   DB_PORT: 5432
@@ -76,6 +76,7 @@ services:
     restart: unless-stopped
     command: ["web"]
     environment: { <<: [*api-env, *api-app-db] }
+    ports: ["${WEB_PORT:-8088}:8080"]
     depends_on: { migrate: { condition: service_completed_successfully } }
     networks: [app, datos]
     healthcheck:
@@ -98,16 +99,6 @@ services:
     environment: { <<: [*api-env, *api-app-db] }
     depends_on: { migrate: { condition: service_completed_successfully } }
     networks: [app, datos]
-
-  web:
-    build: { context: ./web }
-    image: obralia-web
-    restart: unless-stopped
-    environment:
-      API_UPSTREAM: http://api:8080
-    ports: ["${WEB_PORT:-8088}:8080"]
-    depends_on: { api: { condition: service_healthy } }
-    networks: [app]
 
   mailpit:
     image: axllent/mailpit:v1.21
