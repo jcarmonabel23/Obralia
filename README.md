@@ -41,8 +41,9 @@ de ejemplo en US$ (precios ilustrativos, no son una cotización).
 
 Obras: VIV-001 (Ávila), LAG-001 en bolívares y LAG-002 (Lago), ORI-001 (Orinoco). VIV-001 y LAG-001 traen el
 programa encadenado. VIV-001 trae además anticipo, retenciones, mediciones, la valuación Nº 1 aprobada y la Nº 2 en
-borrador, y el acta de modificación Nº 1 aprobada (un aumento, una disminución y dos obras extras). En Ávila,
-`presupuesto@` elabora mediciones, valuaciones y actas, y `administracion@` las aprueba.
+borrador, el acta de modificación Nº 1 aprobada (un aumento, una disminución y dos obras extras) y dos
+reconsideraciones de la valuación 1: la Nº 1 polinómica aprobada y la Nº 2 por insumos en borrador. En Ávila,
+`presupuesto@` elabora mediciones, valuaciones, actas y reconsideraciones, y `administracion@` las aprueba.
 
 ## Presupuestos
 
@@ -83,6 +84,17 @@ borrador, y el acta de modificación Nº 1 aprobada (un aumento, una disminució
   lo ya valuado. Un acta aprobada se corrige con otra.
 - Al aprobar, valuaciones y mediciones toman el contrato modificado; las obras extras aparecen como E1, E2…
 - **Descargas:** acta en PDF y Excel. La carátula de la valuación muestra el contrato original y las modificaciones.
+
+## Reconsideraciones de precios
+
+- **Reconsideraciones** (*Reconsideraciones*): ajustan el precio de lo ejecutado en una valuación aprobada, una por
+  valuación y método:
+  - **Fórmula polinómica:** incidencia de cada familia de insumos (sacada de los análisis de precio) × variación de su
+    índice entre el mes del presupuesto y el de ejecución. Los índices se cargan en *Base de precios → Familias e índices*.
+  - **Por insumos:** se cargan los precios nuevos de los insumos y cada partida valuada se recalcula.
+  - **Diferencial cambiario** (contratos en Bs.): cada partida valuada se recalcula con la tasa de la ejecución.
+- Se descuenta la parte cubierta por el anticipo amortizado en la valuación. Mismo flujo de aprobación (quien elabora
+  no aprueba). Descargas en PDF y Excel.
 
 ## Pruebas
 

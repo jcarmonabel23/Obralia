@@ -22,6 +22,7 @@ use App\Services\Projects\ProjectService;
 use App\Services\Rates\RateService;
 use App\Services\Schedule\ScheduleService;
 use App\Services\Valuations\ChangeOrderService;
+use App\Services\Valuations\EscalationService;
 use App\Services\Valuations\MeasurementService;
 use App\Services\Valuations\ValuationService;
 use App\Models\Advance;
@@ -41,6 +42,14 @@ use Illuminate\Database\Seeder;
 class DemoSeeder extends Seeder
 {
     public const PASSWORD = 'Obralia*Demo2026';
+
+    /** Familia de cada insumo de la base demo (los equipos van a EQU y la mano de obra a MO). */
+    private const FAMILY_OF = [
+        'CEM-GRIS' => 'CEM', 'ARENA-LAV' => 'AGR', 'PIEDRA-34' => 'AGR', 'AGUA' => 'VAR', 'BLOQ-AR15' => 'MAM', 'BLOQ-CE15' => 'MAM',
+        'CABILLA' => 'ACE', 'ALAMBRE-18' => 'ACE', 'TABLA-PINO' => 'MAD', 'CLAVOS' => 'MAD',
+        'MEZCL-1S' => 'EQU', 'VIBRADOR' => 'EQU', 'VOLTEO-8' => 'EQU', 'HERR-MEN' => 'EQU',
+        'MAESTRO' => 'MO', 'ALBANIL' => 'MO', 'AYUDANTE' => 'MO', 'OBRERO' => 'MO',
+    ];
 
     public const COMPANIES = [
         ['AVILA', 'Constructora Ávila Demo', 'Constructora Ávila Demo, C.A.', 'J-40000001-1', 'Caracas', 'Distrito Capital', '#c2410c'],
@@ -70,7 +79,7 @@ class DemoSeeder extends Seeder
             'PROJECTS' => ['PRJ_PROJECTS', 'PRJ_BUDGETS'],
             'SCHEDULE' => ['SCH_GANTT', 'SCH_CASHFLOW', 'SCH_RESOURCES'],
             'MEASURE' => ['PRJ_MEASUREMENTS'],
-            'VAL' => ['VAL_VALUATIONS', 'VAL_CHANGES'],
+            'VAL' => ['VAL_VALUATIONS', 'VAL_CHANGES', 'ESC_ESCALATIONS'],
             'VAL_TERMS' => ['VAL_ADVANCES', 'VAL_DEDUCTIONS'],
         ];
 
@@ -162,6 +171,7 @@ class DemoSeeder extends Seeder
         $this->schedule($companies['AVILA'], 'VIV-001', '50', now()->subWeeks(6)->startOfWeek()->toDateString());
         $this->valuations($companies['AVILA'], 'VIV-001');
         $this->changeOrders($companies['AVILA'], 'VIV-001');
+        $this->escalations($companies['AVILA'], 'VIV-001');
         $this->residentMeasurement($companies['LAGO'], 'LAG-001');
         $this->schedule($companies['LAGO'], 'LAG-001', '100');
         $this->project($companies['ORINOCO'], 'GENERAL', ['code' => 'ORI-001', 'name' => 'Caseta de vigilancia (demo)', 'city' => 'Ciudad Guayana', 'state' => 'Bolívar', 'duration_days' => 45], [
@@ -240,6 +250,9 @@ class DemoSeeder extends Seeder
             }
             $items = BudgetItem::where('project_id', $p->id)->where('row_type', 'ITEM')->orderBy('position')->get()->values();
             $start = $p->start_date->copy();
+            // El presupuesto se hizo un mes antes del inicio: la valuación 1 cae en otro mes de índices (reconsideraciones).
+            \Illuminate\Support\Facades\DB::table('projects')->where('id', $p->id)->update(['budget_date' => $start->copy()->subMonth()->toDateString()]);
+            $p->refresh();
             $vs = app(ValuationService::class);
             $ms = app(MeasurementService::class);
 
@@ -311,6 +324,37 @@ class DemoSeeder extends Seeder
         });
     }
 
+    /**
+     * Reconsideración Nº 1 de la valuación 1 por fórmula polinómica, aprobada, y la Nº 2 por insumos en borrador
+     * (el cemento subió de 9,50 a 10,50 US$).
+     */
+    private function escalations(Company $company, string $code): void
+    {
+        DbContext::forCompany($company->id, function () use ($code) {
+            $p = Project::where('code', $code)->first();
+            $v = $p ? Valuation::where('project_id', $p->id)->where('number', 1)->where('status', 'APPROVED')->first() : null;
+            if (! $v || \App\Models\Escalation::where('project_id', $p->id)->exists()) {
+                return;
+            }
+            $es = app(EscalationService::class);
+            $e = $this->as('presupuesto@obralia.local', function () use ($p, $v, $es) {
+                $e = $es->create($p, ['valuation_id' => $v->id, 'method' => 'POLYNOMIAL', 'notes' => 'Índices por familia cargados en la base de precios (demo).']);
+                $es->submit($p, $e);
+
+                return $e;
+            });
+            $this->as('administracion@obralia.local', fn () => $es->approve($p, $e));
+            $this->as('presupuesto@obralia.local', function () use ($p, $v, $es) {
+                $e = $es->create($p, ['valuation_id' => $v->id, 'method' => 'INPUTS']);
+                $cem = \App\Models\ProjectInput::where('project_id', $p->id)->where('code', 'CEM-GRIS')->first();
+                if ($cem && \App\Models\EscalationLine::where('escalation_id', $e->id)->where('project_input_id', $cem->id)->exists()) {
+                    $es->setPrices($p, $e, [['project_input_id' => $cem->id, 'price' => '10.50']]);
+                }
+            });
+            $this->command?->info("Reconsideraciones demo de {$code}: Nº 1 polinómica aprobada, Nº 2 por insumos en borrador");
+        });
+    }
+
     /** Una medición por aprobar cargada por la residente en su obra. */
     private function residentMeasurement(Company $company, string $code): void
     {
@@ -335,9 +379,23 @@ class DemoSeeder extends Seeder
                 return;
             }
             $book->update(['name' => 'Precios de referencia 2026 (demo)', 'description' => 'Precios ilustrativos para pruebas; no son una cotización.']);
+            // Familias de insumos con índices mensuales ilustrativos (base 100 hace doce meses), para la fórmula polinómica.
+            $fam = [];
+            foreach ([['MATERIAL', 'CEM', 'Cemento y concreto', '2.4'], ['MATERIAL', 'AGR', 'Agregados', '1.6'], ['MATERIAL', 'ACE', 'Acero de refuerzo', '3.1'],
+                ['MATERIAL', 'MAM', 'Bloques y mampostería', '1.9'], ['MATERIAL', 'MAD', 'Madera y clavos', '1.4'], ['MATERIAL', 'VAR', 'Otros materiales', '1.2'],
+                ['EQUIPMENT', 'EQU', 'Maquinaria y equipos', '2.0'], ['LABOR', 'MO', 'Mano de obra', '4.2']] as [$type, $fc, $fname, $monthly]) {
+                $f = \App\Models\InputFamily::firstOrCreate(['input_type' => $type, 'code' => $fc], ['name' => $fname, 'reference' => 'DEMO']);
+                $value = \Brick\Math\BigDecimal::of(100);
+                for ($m = now()->startOfMonth()->subMonths(12); $m->lte(now()); $m->addMonth()) {
+                    \App\Models\FamilyIndex::firstOrCreate(['family_id' => $f->id, 'year' => $m->year, 'month' => $m->month], ['value' => (string) $value->toScale(2, \Brick\Math\RoundingMode::HALF_UP), 'source' => 'DEMO']);
+                    $value = $value->multipliedBy(\Brick\Math\BigDecimal::of($monthly)->dividedBy(100, 6)->plus(1));
+                }
+                $fam[$fc] = $f->id;
+            }
             $mk = fn ($type, $code, $desc, $unit, $price, $extra = []) => Input::create(array_merge([
                 'price_book_id' => $book->id, 'input_type' => $type, 'code' => $code, 'description' => $desc, 'unit_code' => $unit,
                 'price' => $price, 'currency_code' => 'USD', 'price_date' => now()->toDateString(),
+                'family_id' => $fam[self::FAMILY_OF[$code] ?? ''] ?? null,
             ], $extra));
             $i = [
                 'CEM' => $mk('MATERIAL', 'CEM-GRIS', 'CEMENTO GRIS PORTLAND TIPO I, SACO 42,5 KG', 'SACO', '9.5000', ['waste_pct' => 3]),

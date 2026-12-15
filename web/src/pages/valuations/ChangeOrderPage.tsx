@@ -280,13 +280,13 @@ function Summary({ d, cur }: { d: ChangeOrderDetail; cur: Currency }) {
   );
 }
 
-function ReturnModal({ opened, needReason, onClose, onConfirm }: { opened: boolean; needReason: boolean; onClose: () => void; onConfirm: (reason: string | null) => Promise<void> }) {
+export function ReturnModal({ opened, needReason, onClose, onConfirm }: { opened: boolean; needReason: boolean; onClose: () => void; onConfirm: (reason: string | null) => Promise<void> }) {
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   return (
     <Modal opened={opened} onClose={onClose} title="Devolver a borrador">
       <Stack>
-        <Textarea label={needReason ? 'Motivo' : 'Motivo (opcional)'} description="Lo verá quien elaboró el acta" autosize minRows={3} maxLength={1000}
+        <Textarea label={needReason ? 'Motivo' : 'Motivo (opcional)'} description="Lo verá quien lo elaboró" autosize minRows={3} maxLength={1000}
           value={reason} onChange={(e) => setReason(e.currentTarget.value)} />
         <Group justify="flex-end"><Button variant="default" onClick={onClose}>Cancelar</Button>
           <Button loading={busy} disabled={needReason && !reason.trim()} onClick={async () => { setBusy(true); await onConfirm(reason.trim() || null); setBusy(false); setReason(''); }}>Devolver</Button></Group>

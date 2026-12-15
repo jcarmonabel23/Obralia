@@ -7,7 +7,7 @@
 
 return [
 
-    'version' => env('OBRALIA_VERSION', '0.8.0'),
+    'version' => env('OBRALIA_VERSION', '0.9.0'),
 
     'security' => [
         // Tokens: acceso corto en memoria del cliente, refresh rotativo en cookie httpOnly.

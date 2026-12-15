@@ -145,6 +145,20 @@ check "valuación muestra obras extras" "$(req GET "/valuations/$PRJ/$V2" "$TP" 
 check "presupuesto original intacto" "$(req GET "/projects/$PRJ/budget" "$TP" "" "$AV" >/dev/null; body | jq -r .data.itemsCount)" 8
 check "acta aprobada no se modifica" "$(req PUT "/change-orders/$PRJ/$C1" "$TP" '{"title":"X"}' "$AV")" 409
 check "residente no ve actas de otra empresa" "$(req GET "/change-orders/$PRJ" "$TR")" 404
+
+echo "== Reconsideraciones de precios"
+check "reconsideraciones de VIV-001" "$(req GET "/escalations/$PRJ" "$TP" "" "$AV")" 200
+check "dos reconsideraciones" "$(body | jq -r ".data.escalations|length")" 2
+check "Nº 1 polinómica aprobada" "$(body | jq -r ".data.escalations[0].method + \" \" + .data.escalations[0].status")" "POLYNOMIAL APPROVED"
+check "reconocido > 0" "$(body | jq -r "(.data.totals.approved|tonumber) > 0")" true
+check "sin diferencial cambiario en US$" "$(body | jq -r ".data.methods|join(\",\")")" "POLYNOMIAL,INPUTS"
+E1=$(body | jq -r ".data.escalations[0].id"); E2=$(body | jq -r ".data.escalations[1].id")
+check "coeficientes suman 1" "$(req GET "/escalations/$PRJ/$E1" "$TP" "" "$AV" >/dev/null; body | jq -r "[.data.families[].coefficient|tonumber]|add|.*10000|round")" 10000
+check "reconsideración en PDF" "$(req GET "/escalations/$PRJ/$E1/export?format=pdf" "$TP" "" "$AV")" 200
+check "aprobada no se modifica" "$(req PUT "/escalations/$PRJ/$E1" "$TP" "{\"notes\":\"x\"}" "$AV")" 409
+check "por insumos: cemento cambiado" "$(req GET "/escalations/$PRJ/$E2" "$TP" "" "$AV" >/dev/null; body | jq -r "[.data.inputs[]|select(.code==\"CEM-GRIS\")|.current_value|tonumber == 10.5]|.[0]")" true
+check "presupuestista no aprueba" "$(req POST "/escalations/$PRJ/$E2/approve" "$TP" "" "$AV")" 403
+check "residente no ve reconsideraciones de otra empresa" "$(req GET "/escalations/$PRJ" "$TR")" 404
 check "residente: mediciones solo de su obra" "$(req GET '/project-picker?module=PRJ_MEASUREMENTS' "$TR" >/dev/null; body | jq -r '[.data[].code]|join(",")')" LAG-001
 check "residente no crea valuaciones" "$(req POST "/valuations/$(body | jq -r '.data[0].id')" "$TR" '{}')" 403
 check "presupuestista no protege" "$(req POST "/projects/$CP/budget/protect" "$TP" "" "$AV")" 403

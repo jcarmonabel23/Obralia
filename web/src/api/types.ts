@@ -183,3 +183,30 @@ export interface ChangeOrderDetail {
   order: ChangeOrderHeader; rows: ChangeOrderRow[];
   summary: { original: string; previousChanges: string; before: string; increases: string; decreases: string; extras: string; net: string; after: string; variationPct: string; currency: Currency };
 }
+
+// --- Reconsideraciones ---------------------------------------------------------------------------
+export type EscalationMethod = 'POLYNOMIAL' | 'INPUTS' | 'EXCHANGE';
+export type EscProject = ValProject & { budget_date: string; budget_rate: string | null; budget_rate_date: string | null; advance_pct: string };
+export interface EscalationCheck { code: string; level: 'error' | 'warning'; message: string; items: string[] }
+export interface EscalationHeader {
+  id: string; number: number; name: string; valuation_id: string; method: EscalationMethod; methodLabel: string; escalation_date: string;
+  base_month: string | null; current_month: string | null; base_rate: string | null; current_rate: string | null; status: ValuationStatus;
+  valued: string; amortization: string; gross: string; advance_share: string; variation: string;
+  submitted_at: string | null; approved_at: string | null; return_reason: string | null; notes: string | null;
+  created_by: string | null; submitted_by: string | null; approved_by: string | null;
+  valuation: { id: string; name: string; period_start: string; period_end: string } | null;
+  people: { createdBy: string | null; submittedBy: string | null; approvedBy: string | null };
+}
+export interface EscalationsOverview {
+  methods: EscalationMethod[];
+  valuations: { id: string; number: number; name: string; period_start: string; period_end: string; gross: string; amortization: string; escalations: Partial<Record<EscalationMethod, string>> }[];
+  escalations: EscalationHeader[];
+  totals: { approved: string; pending: string; currency: Currency };
+}
+export interface EscalationFamily { id: string; family_id: string | null; code: string | null; description: string; coefficient: string; base_value: string | null; current_value: string | null; amount: string; variation: string }
+export interface EscalationInput { id: string; project_input_id: string; code: string; description: string; unit_code: string | null; currency_code: Currency; quantity: string; base_value: string; current_value: string }
+export interface EscalationItem { id: string; budget_item_id: string; code: string; description: string; unit_code: string | null; quantity: string; base_value: string; current_value: string; amount: string; variation: string }
+export interface EscalationDetail {
+  escalation: EscalationHeader; families: EscalationFamily[]; inputs: EscalationInput[]; items: EscalationItem[]; checks: EscalationCheck[];
+  summary: { valued: string; amortization: string; gross: string; advanceShare: string; variation: string; advancePct: string; variationPct: string; currency: Currency };
+}

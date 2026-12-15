@@ -3,6 +3,7 @@
 namespace App\Services\Valuations;
 
 use App\Models\ChangeOrder;
+use App\Models\Escalation;
 use App\Models\Project;
 use App\Models\Signature;
 use App\Models\Valuation;
@@ -14,7 +15,7 @@ final class ValuationExporter
 {
     use WritesDocuments;
 
-    public function __construct(private ValuationService $valuations, private MeasurementService $measurements, private ChangeOrderService $orders) {}
+    public function __construct(private ValuationService $valuations, private MeasurementService $measurements, private ChangeOrderService $orders, private EscalationService $escalations) {}
 
     private function file(Project $p, string $what, string $format): string
     {
@@ -105,6 +106,55 @@ final class ValuationExporter
             ['Aumentos', $s['increases']], ['Disminuciones', $s['decreases']], ['Obras extras', $s['extras']], ['Variación de esta acta', $s['net']],
             ['Contrato modificado', $s['after']]] as [$label, $value]) {
             $this->row(['', '', $label, '', '', '', '', '', '', $f($value)], $label === 'Contrato modificado' ? 'bold' : 'normal');
+        }
+
+        return $this->xlsxResponse($path, $name);
+    }
+
+    public function escalation(Project $p, Escalation $e, string $format): Response
+    {
+        $d = $this->escalations->detail($p, $e);
+        $name = $this->file($p, 'reconsideracion-'.$e->number, $format);
+        if ($format === 'pdf') {
+            return $this->pdfResponse('exports.escalation', $this->common($p) + ['title' => 'Reconsideración de precios', 'd' => $d, 'docDate' => $e->escalation_date], $name, 'landscape');
+        }
+        $path = $this->openXlsx();
+        $h = $d['escalation'];
+        $s = $d['summary'];
+        $f = fn ($x) => $x === null ? null : (float) $x;
+        $this->row([$p->company->legal_name ?? $p->company->name], 'title');
+        $this->row(["Obra {$p->code}: {$p->name}"], 'bold');
+        $this->row([$h['name'].' · '.$h['methodLabel'].' · '.$h['valuation']['name'].' · '.$e->escalation_date->format('d/m/Y').' · '.($p->currency_code === 'USD' ? 'US$' : 'Bs.')
+            .($e->status === 'APPROVED' ? '' : ' · NO APROBADA')]);
+        $this->row([]);
+        if ($e->method === 'POLYNOMIAL') {
+            $this->row(['Índices: base '.EscalationService::monthName($h['base_month']).', ejecución '.EscalationService::monthName($h['current_month'])]);
+            $this->widths([10, 40, 14, 16, 14, 14, 16]);
+            $this->row(['Código', 'Familia', 'Coeficiente', 'Monto valuado', 'Índice base', 'Índice actual', 'Variación'], 'head');
+            foreach ($d['families'] as $x) {
+                $this->row([$x['code'] ?? '', $x['description'], $f($x['coefficient']), $f($x['amount']), $f($x['base_value']), $f($x['current_value']), $f($x['variation'])]);
+            }
+        } else {
+            if ($e->method === 'INPUTS') {
+                $this->widths([12, 60, 8, 8, 14, 14, 14]);
+                $this->row(['Código', 'Insumo', 'Unidad', 'Moneda', 'Cantidad usada', 'Precio base', 'Precio nuevo'], 'head');
+                foreach ($d['inputs'] as $x) {
+                    $this->row([$x['code'], $x['description'], $x['unit_code'] ?? '', $x['currency_code'], $f($x['quantity']), $f($x['base_value']), $f($x['current_value'])]);
+                }
+                $this->row([]);
+            } else {
+                $this->row(['Tasa del presupuesto: '.$h['base_rate'].' · tasa de ejecución: '.$h['current_rate']]);
+                $this->widths([12, 60, 8, 14, 14, 14, 14, 14]);
+            }
+            $this->row(['Nº', 'Partida', 'Unidad', 'Cantidad valuada', 'Precio contrato', 'Precio reconsiderado', 'Monto valuado', 'Variación'], 'head');
+            foreach ($d['items'] as $x) {
+                $this->row([$x['code'], $x['description'], $x['unit_code'] ?? '', $f($x['quantity']), $f($x['base_value']), $f($x['current_value']), $f($x['amount']), $f($x['variation'])]);
+            }
+        }
+        $this->row([]);
+        foreach ([['Monto valuado', $s['valued']], ['Variación de precios sobre lo valuado', $s['gross']],
+            ['Menos: parte cubierta por el anticipo', '-'.$s['advanceShare']], ['Reconsideración a reconocer', $s['variation']]] as [$label, $value]) {
+            $this->row(['', $label, '', '', '', '', $f($value)], $label === 'Reconsideración a reconocer' ? 'bold' : 'normal');
         }
 
         return $this->xlsxResponse($path, $name);

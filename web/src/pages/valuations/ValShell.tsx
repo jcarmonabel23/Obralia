@@ -17,6 +17,7 @@ const HELP: Record<ValView, string> = {
   VAL_ADVANCES: 'Elija una obra para registrar su anticipo y ver cuánto falta por amortizar.',
   VAL_DEDUCTIONS: 'Elija una obra para definir las retenciones de su carátula.',
   VAL_CHANGES: 'Elija una obra para tramitar aumentos, disminuciones y obras extras. Su presupuesto debe estar protegido.',
+  ESC_ESCALATIONS: 'Elija una obra para reconsiderar los precios de sus valuaciones aprobadas.',
 };
 
 const columns: Column<PickerProject>[] = [

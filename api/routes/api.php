@@ -18,6 +18,7 @@ use App\Http\Controllers\Api\V1\Schedule\ScheduleController;
 use App\Http\Controllers\Api\V1\Projects\ProjectPickerController;
 use App\Http\Controllers\Api\V1\Valuations\MeasurementsController;
 use App\Http\Controllers\Api\V1\Valuations\ChangeOrdersController;
+use App\Http\Controllers\Api\V1\Valuations\EscalationsController;
 use App\Http\Controllers\Api\V1\Valuations\ValuationsController;
 use App\Http\Controllers\Api\V1\Settings\BonusesController;
 use App\Http\Controllers\Api\V1\Settings\CompanyProfileController;
@@ -228,6 +229,19 @@ Route::middleware(['auth.token', 'throttle:api'])->group(function () {
         Route::post('{cid}/return', 'returnToDraft')->middleware('module:VAL_CHANGES,view');
         Route::post('{cid}/approve', 'approve')->middleware('module:VAL_CHANGES,approve');
         Route::delete('{cid}', 'destroy')->middleware('module:VAL_CHANGES,delete');
+    });
+
+    Route::prefix('escalations/{id}')->controller(EscalationsController::class)->group(function () {
+        Route::get('', 'index')->middleware('module:ESC_ESCALATIONS,view');
+        Route::post('', 'store')->middleware('module:ESC_ESCALATIONS,add_new');
+        Route::get('{eid}', 'show')->middleware('module:ESC_ESCALATIONS,view');
+        Route::get('{eid}/export', 'export')->middleware(['module:ESC_ESCALATIONS,download', 'throttle:export']);
+        Route::put('{eid}', 'update')->middleware('module:ESC_ESCALATIONS,edit');
+        Route::put('{eid}/prices', 'prices')->middleware('module:ESC_ESCALATIONS,edit');
+        Route::post('{eid}/submit', 'submit')->middleware('module:ESC_ESCALATIONS,edit');
+        Route::post('{eid}/return', 'returnToDraft')->middleware('module:ESC_ESCALATIONS,view');
+        Route::post('{eid}/approve', 'approve')->middleware('module:ESC_ESCALATIONS,approve');
+        Route::delete('{eid}', 'destroy')->middleware('module:ESC_ESCALATIONS,delete');
     });
 
     // --- Base de precios ----------------------------------------------------------------------

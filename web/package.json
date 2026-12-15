@@ -1,7 +1,7 @@
 {
   "name": "obralia-web",
   "private": true,
-  "version": "0.8.0",
+  "version": "0.9.0",
   "type": "module",
   "description": "Obralia – cliente web (SPA). Proyecto independiente que consume la API /api/v1.",
   "scripts": {
