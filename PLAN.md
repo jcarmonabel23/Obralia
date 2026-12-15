@@ -1,0 +1,205 @@
+# Obralia: plan de implementación
+
+Sistema web de **presupuesto y control de obras** (presupuestos con análisis de precios unitarios,
+cronograma, valuaciones, reconsideraciones de precios y cierre de obra), construido sobre **Laravel + PostgreSQL**. Es un desarrollo **propio e
+independiente**: no comparte código, dependencias ni servicios con FabriHub ni con otros sistemas.
+
+- Nombre: **Obralia**.
+- Multimoneda: **USD** y **Bolívar (VES)** con tasas **BCV (oficial)** y **paralela**, con histórico.
+- **Multiempresa** desde el inicio: cada usuario elige la constructora con la que trabaja y sus permisos dependen de ella.
+- Rama de desarrollo: `dev` → `qa` → `main`.
+
+> **Estado (14/12/2026):** fases 0 a 6 terminadas (la 5, migración de datos de otro sistema, se retiró). Ver la tabla de la sección 8.
+
+---
+
+## 1. Arquitectura
+
+Dos proyectos independientes en el mismo repositorio, cada uno con su Dockerfile y su ciclo propio:
+
+```
+ Navegador
+    │ http(s)://obralia  (un solo origen)
+    ▼
+┌───────────────────────────────┐  web/  — SPA React + Mantine (Vite), servida por nginx.
+│ nginx (contenedor web)        │  Reenvía /api/* a la API. CSP estricta, sin CORS.
+└──────────────┬────────────────┘
+               │ /api/v1  (JSON, Bearer + cookie httpOnly de refresh)
+┌──────────────▼────────────────┐  api/  — Laravel 12 (PHP 8.4) API REST versionada, sin vistas web.
+│ nginx + php-fpm (contenedor)  │  Controllers delgados → Services. Cualquier cliente (web, móvil,
+│ + queue worker + scheduler    │  integraciones) usa la misma API.
+└──────────────┬────────────────┘
+               │ PDO pgsql (red interna "datos", sin salida)
+┌──────────────▼────────────────┐
+│ PostgreSQL 16                 │  Rol owner (migraciones) y rol app (solo DML). RLS FORCE por empresa,
+└───────────────────────────────┘  trigger de auditoría, extensiones pgcrypto/pg_trgm/unaccent.
+   + mailpit (dev) · backup (pg_dump diario 7d/4s/6m) · pgAdmin (perfil tools)
+```
+
+**Decisión tomada:** API independiente + SPA separada (en vez de Inertia), para que la API sea un
+proyecto autónomo y reutilizable por otros clientes. Se evita CORS sirviendo ambos bajo el mismo origen.
+
+## 2. Stack
+
+| Capa | Tecnología |
+|---|---|
+| API (`api/`) | Laravel 12, PHP 8.4, `brick/math` (decimales exactos), colas en base de datos, Scheduler, tokens opacos propios (sin JWT ni Sanctum) |
+| Web (`web/`) | React 18 + TypeScript, Vite 6, Mantine 7, Tabler Icons, TanStack Query 5, Zustand, React Router 6 |
+| BD | PostgreSQL 16; migraciones Laravel con SQL crudo para RLS, funciones y triggers |
+| Pruebas | PHPUnit (cálculo, parsers de tasas, autenticación, aislamiento por empresa) + `scripts/smoke.sh` end-to-end |
+| Infra | Docker Compose: `db`, `migrate`, `api`, `queue`, `scheduler`, `web`, `mailpit`, `backup`, `pgadmin` (perfil tools) |
+| Reportes (fase 4+) | PDF con dompdf, Excel con PhpSpreadsheet |
+
+## 3. Seguridad y permisos
+
+| Nivel | Implementación en Laravel |
+|---|---|
+| **1. Identidad** | Login email + contraseña (bcrypt 12). Política: ≥10 caracteres, mayúscula, número y símbolo. **Cambio obligatorio** en el primer ingreso. `users_passwords_history`: no reutilizar las últimas 5 |
+| **2. Segundo factor** | **OTP de 6 dígitos por correo**, guardado hasheado, vence a los 5 min, 3 intentos (`users_otp`) |
+| **3. Sesión** | Token de acceso opaco de 15 min (solo en memoria del navegador) + token de refresh rotativo de 8 h en cookie `httpOnly; SameSite=Strict` limitada a `/api/v1/auth`. Ambos se guardan hasheados (SHA-256). Reutilizar un refresh ya rotado revoca la sesión (robo). Cierre por inactividad (30 min), "cerrar todas las sesiones" y revocación por sesión |
+| **4. Fuerza bruta** | 5 intentos fallidos bloquean la cuenta 15 min. `RateLimiter` por IP en `/login`, `/otp`, `/forgot-password`. Todo en `users_auth_history` (IP, user-agent, trace_id) |
+| **5. RBAC por módulo y por empresa** | `catalogs_modules` (árbol módulo → pantalla), `catalogs_permissions` (slugs `access, view, view_all, add_new, edit, delete, download, import, approve, close, configure`), `catalogs_roles.permissions` y `users_modules(role_ids[], permissions[])`. **Permisos efectivos = unión de roles + extras**, resueltos al iniciar sesión y cacheados. Las asignaciones (`user_modules`) son **por empresa**: un usuario puede ser presupuestista en una constructora y consulta en otra. Administrador de empresa = todos los permisos de su empresa; administrador de plataforma = todo. Backend: middleware `module:PRC_INPUTS,edit` en cada ruta. Front: `useCan()`, `RequireModule`, menú filtrado. El front sólo oculta; autoriza el backend |
+| **6. Alcance de datos** | `users_projects`: un residente/inspector sólo ve sus obras. `view` = lo propio, `view_all` = todo |
+| **7. Segregación de funciones** | Quien elabora una valuación no la aprueba; quien carga una tasa manual no la aprueba; cerrar una obra exige `close`. Presupuesto **protegido** sólo se modifica con `configure` |
+| **8. Auditoría** | Middleware `TraceId` (`x-trace-id`) + `trace_api_logs`. Trigger genérico `fn_audit()` (old/new JSONB) en tablas de negocio; un middleware hace `SET LOCAL app.user_id/app.company_id` en cada transacción. El rol de la app no puede `UPDATE/DELETE` en `audit_log`. `metrics_module_usage` registra visitas |
+| **9. Aplicación** | FormRequests en toda entrada, Eloquent/Query Builder parametrizado, CSP + headers (helmet equivalente con middleware), CSRF de Laravel, errores sin stack en producción |
+| **10. Infraestructura** | La app conecta con rol DML (no superusuario); migraciones con rol owner. BD sólo en red interna, contenedores `read_only` y `no-new-privileges`, respaldos diarios, pgAdmin en 127.0.0.1 |
+| **Multiempresa** | Desde el inicio: `companies`, `users_companies`, `company_id` + **RLS** en tablas de negocio, FK compuestas, administrador de plataforma vs. administrador de empresa, selector de empresa en la cabecera |
+
+**Roles semilla:** `ADMIN`, `ESTIMATOR` (presupuestista/ingeniero de costos), `PLANNER` (planificación y
+cronograma), `RESIDENT` (ingeniero residente: mediciones), `INSPECTOR` (aprueba mediciones y valuaciones
+por el contratante), `ACCOUNTANT` (administración: tasas, anticipos, retenciones), `VIEWER`.
+
+## 4. Multimoneda USD / VES
+
+1. **Catálogos:** `currencies` (USD, VES) y `exchange_rates(rate_date, rate_type BCV|PARALLEL, rate NUMERIC(20,8) Bs. por US$,
+   source BCV|DOLARAPI|MANUAL, status, approved_by)`. El programador consulta BCV y DolarApi (oficial y paralela)
+   a las 08:30, 13:30 y 17:30; si falla se carga a mano y la aprueba otro usuario (segregación de funciones).
+2. **Cada precio guarda su moneda de origen:** un insumo puede cotizarse en USD (cemento importado) o en
+   VES (mano de obra por tabulador). `price NUMERIC(20,4)` + `currency_id`.
+3. **Cada obra tiene una moneda de contrato** (USD o VES) y opcionalmente una **moneda de referencia**.
+   Al calcular un APU, cada insumo se convierte a la moneda del contrato con la tasa de la **fecha de
+   presupuesto** (guardada en la obra: `budget_rate_date`, `budget_rate`).
+4. **Documentos con tasa congelada:** valuaciones, actas de aumentos/disminuciones y cierre guardan
+   `rate_used` y montos en ambas monedas al momento de su aprobación. Nunca se recalcula un documento
+   aprobado con la tasa de hoy.
+5. **Visualización dual:** toggle USD/Bs en cabecera; todo reporte imprime moneda de contrato y su
+   equivalente con la tasa y fecha indicadas al pie.
+6. **Aritmética exacta:** `brick/math` en PHP y `NUMERIC` en PostgreSQL. Nada de `float`. Reglas de redondeo
+   parametrizables (2 decimales en totales, 4 en precios unitarios, 8 en tasas).
+7. **Diferencial cambiario en reconsideraciones:** además de la fórmula polinómica por índices, se ofrece
+   la reconsideración por variación de tasa para obras contratadas en VES con insumos dolarizados.
+
+## 5. Módulos
+
+| Módulo raíz | Pantallas (code) | Qué cubre |
+|---|---|---|
+| `DASHBOARD` | `DSH_INDICATORS`, `DSH_ALERTS`, `DSH_REPORTS` | Resumen: nº de obras/partidas, avance físico y financiero, curva S, tasa del día |
+| `PRICES` (Base de datos de precios) | `PRC_MATERIALS`, `PRC_EQUIPMENT`, `PRC_LABOR` (cargos/tabulador), `PRC_FAMILIES` (canasta básica BCV), `PRC_UNITS`, `PRC_ITEMS` (partidas modelo con APU y código COVENIN), `PRC_PRICE_BOOKS` (bases de precios: importar/actualizar), `PRC_INDEXES` (índices BCV mensuales por familia) | "Base de datos", insumos, búsqueda dinámica, importar partida/insumo desde otra base, materiales regulados |
+| `PROJECTS` (Obras) | `PRJ_PROJECTS` (datos de la obra/contrato), `PRJ_BUDGETS` (presupuesto + APU), `PRJ_MEASUREMENTS` (cómputos/mediciones), `PRJ_CHANGES` (aumentos, disminuciones, obras extras) | Ventana de proyectos, presupuesto, APU, obras extras |
+| `SCHEDULE` (Cronograma) | `SCH_GANTT`, `SCH_CASHFLOW` (desembolsos y curva S), `SCH_RESOURCES` (histograma de MO y equipos) | Cronograma por días/semanas/meses con dependencias y % |
+| `VALUATIONS` | `VAL_VALUATIONS`, `VAL_ADVANCES` (anticipos y amortización), `VAL_DEDUCTIONS` (retenciones/deducciones de carátula) | Valuaciones, carátula, valuación final |
+| `ESCALATION` (Reconsideraciones) | `ESC_POLYNOMIAL` (fórmula polinómica por índices), `ESC_INPUTS` (por variación de precios de insumos), `ESC_EXCHANGE` (por diferencial cambiario) | Reconsideración de precios (Decreto 1.417), incidencia por familias |
+| `CLOSING` | `CLS_CLOSING` (cuadro de cierre, liquidación, acta de terminación) | Cierre de obra |
+| `SETTINGS` | `SET_COMPANY`, `SET_PARAMETERS` (horas/día, firmas, FCAS, bonos, % indirectos por defecto, IVA), `SET_CURRENCIES` (monedas y tasas), `SET_COST_STRUCTURES` (estructura estándar y estructura tipo Industria Petrolera), `SET_SEQUENCES` | Parámetros de la empresa, firmas, moneda, costos indirectos, estructuras de costo |
+| `ADMIN` | `ADM_USERS`, `ADM_ROLES`, `ADM_MODULES`, `ADM_COMPANIES`, `ADM_AUDIT`, `ADM_METRICS` | Nuevo (seguridad y administración) |
+
+## 6. Modelo de datos (resumen)
+
+Convenciones: tablas en inglés snake_case, catálogos con prefijo `catalogs_`, PK `uuid`, `code`
+de negocio único por empresa, columnas `is_active, order_list, metadata JSONB, created_at/by,
+updated_at/by`, `COMMENT ON` en todas las columnas, `company_id` + RLS en tablas de negocio.
+
+| Bloque | Tablas |
+|---|---|
+| Seguridad | `users`, `users_companies`, `users_modules`, `users_projects`, `users_sessions`, `users_auth_history`, `users_passwords_history`, `users_otp`, `catalogs_roles`, `catalogs_permissions`, `catalogs_modules`, `audit_log`, `trace_api_logs`, `metrics_module_usage`, `notifications` |
+| Empresa / parámetros | `companies`, `parameters` (clave/valor tipado), `document_sequences`, `signatures`, `cost_structures` (+ `cost_structures_items`: administración, imprevistos, utilidad, financiamiento, etc.), `labor_burden_factors` (FCAS/prestaciones), `bonuses` (tipo, monto, condición de aplicación) |
+| Monedas | `catalogs_currencies`, `exchange_rates` |
+| Precios | `catalogs_units`, `input_families` (canasta BCV), `family_indexes(family, month, value)`, `inputs` (tipo MATERIAL/EQUIPMENT/LABOR, unidad, familia, precio, moneda, `waste_pct` por defecto, depreciación/alquiler para equipos, salario diario para MO), `inputs_prices_history`, `price_books`, `item_templates` (partida modelo: código, COVENIN, descripción, unidad, rendimiento), `item_templates_inputs` |
+| Obras | `projects` (contrato, propietario/ente, ubicación, fechas, moneda, tasa y parámetros congelados, `is_protected`, totales), `project_users` (alcance de quien solo ve lo propio), `project_inputs` (insumos de la obra con su precio), `budget_items` (capítulos y partidas: nº alterno, código, COVENIN, cantidad, rendimiento, precio asumido, porcentajes propios, tipo ORIGINAL/EXTRA/ADDITIONAL), `budget_item_inputs` (APU: insumo, cantidad, desperdicio, depreciación) |
+| Mediciones | `measurements` (partida, fecha, descripción, largo × ancho × alto × veces = cantidad, estado DRAFT/APPROVED) |
+| Cronograma | `schedule_tasks` (partida, inicio, duración, holgura), `schedule_dependencies` (predecesora, tipo FC/CC, % de dependencia, desfase), `schedule_baselines` |
+| Valuaciones | `valuations` (nº o texto alterno p. ej. "Val. Última", período, fecha, estado, tasa congelada), `valuations_items` (cantidad del período, acumulado), `advances`, `advances_amortizations`, `valuations_deductions` |
+| Cambios | `change_orders` (AUMENTO/DISMINUCION/EXTRA/ADICIONAL, acta, aprobación), `change_orders_items` |
+| Reconsideraciones | `escalations` (método, valuación base, índices inicial y final, % anticipo a descontar), `escalations_families` (coeficiente de incidencia, índices, variación), `escalations_items` |
+| Cierre | `closings`, `closings_summary` |
+
+### Reglas de cálculo
+
+| Regla | Dónde vive | Cómo |
+|---|---|---|
+| Costo de mano de obra de la partida | `ApuCalculator` (PHP, probado con Pest) | Σ(cantidad × salario) × (1 + FCAS %) + bonos (cesta ticket, etc.) ÷ rendimiento |
+| Costo de equipos | `ApuCalculator` | Σ(cantidad × costo × depreciación/tarifa) ÷ rendimiento |
+| Costo de materiales | `ApuCalculator` | Σ(cantidad × precio × (1 + desperdicio %)) |
+| Precio unitario | `ApuCalculator` | Costo directo × (1 + administración) × (1 + imprevistos) × (1 + utilidad) [+ financiamiento], según la estructura de costo de la obra o el override de la partida; **precio asumido** y **recálculo inverso** (ajustar rendimiento o utilidad para llegar a un precio dado) |
+| Conversión de moneda | `Money` value object | Cada insumo se lleva a la moneda del contrato con la tasa de la obra |
+| Presupuesto | `BudgetService` | Recalcular todo, proteger/desproteger, reordenar por COVENIN, compactar y renumerar, insertar espacios, total con/sin IVA, resumen por capítulo, presupuesto sin APU |
+| Explosión de insumos | SQL (vista) | Total de materiales, equipos y MO requeridos por obra, con incidencia (gráfico) |
+| Cronograma | `ScheduleService` | Duración = cantidad ÷ (rendimiento × cuadrillas); CPM con dependencias y % de avance requerido de la predecesora; vistas días/semanas/meses |
+| Valuación | `ValuationService` | Cantidad del período ≤ presupuestado − valuado (si excede, sugiere aumento); amortización del anticipo proporcional; IVA; retenciones/deducciones de carátula; tasa congelada al aprobar |
+| Reconsideración polinómica | `EscalationService` | Coeficientes de incidencia por familia a partir del APU; P = P0 × Σ(coef × I1/I0); descuento por anticipo recibido (Art. 62, Decreto 1.417); verificación "OK/ERROR" cuando hay insumos sin familia o precios asumidos |
+| Cierre | `ClosingService` | Original + aumentos + extras − disminuciones vs. valuado; saldo a favor/en contra |
+
+## 7. Cliente web (`web/`)
+
+```
+web/src/
+  api/         cliente HTTP (Bearer, X-Company-Id, renovación automática con la cookie de refresh), tipos
+  store/       sesión (Zustand): usuario, empresa activa, permisos, moneda y tasa de visualización
+  components/  AppLayout (menú por permisos, selector de empresa, US$/Bs, tasas BCV/paralela), CrudPage,
+               DataTable, Fields, RequireModule, BookSelect
+  pages/       auth/ (ingreso + OTP, cambio de clave), Dashboard, prices/ (bases, insumos, partidas + APU,
+               familias e índices, unidades), settings/ (empresa, parámetros/bonos/firmas,
+               tasas), admin/ (usuarios y permisos por empresa, roles, módulos, empresas, auditoría), account/
+```
+
+Paleta propia ocre/terracota, Inter, modo claro/oscuro. La ficha de partida muestra el APU
+(materiales / equipos / mano de obra, prestaciones, bonos, administración y utilidad) y permite
+recalcularlo al vuelo en US$ o Bs. con tasa BCV o paralela y con porcentajes alternos. Búsqueda dinámica
+por prefijo y con `*` para "contiene".
+
+## 8. Plan por fases
+
+| Fase | Entregable | Estado |
+|---|---|---|
+| **0. Base** | Proyectos `api/` y `web/` independientes, Docker Compose, roles de BD, `.env.example`, health check, respaldos | ✅ Terminada |
+| **1. Seguridad + multiempresa** | Login + OTP + cambio obligatorio, política y bloqueo, tokens con rotación, RBAC por módulo **y por empresa**, RLS, selector de empresa, administración de usuarios/roles/módulos/empresas, auditoría y trazas | ✅ Terminada |
+| **2. Parámetros y monedas** | Datos de empresa, parámetros de cálculo, bonos, firmas, correlativos; USD/VES, tasas **BCV y paralela** (consulta automática 3 veces al día + carga manual con aprobación por otro usuario), conversor | ✅ Terminada |
+| **3. Base de precios** | Bases de precios, unidades, familias e índices, insumos con historial y ajuste porcentual, partidas con APU editable en US$/Bs. | ✅ Terminada |
+| **4. Obras y presupuesto** | Datos de la obra, presupuesto con APU, operaciones del presupuesto (recalcular, proteger, reordenar, renumerar, precio asumido, recálculo inverso), resumen, explosión de insumos, PDF/Excel | ✅ Terminada |
+| **5. Migración de datos** | Importar bases y obras de otro sistema | Retirada (14/12/2026): las bases y las obras se cargan en Obralia |
+| **6. Cronograma** | Gantt con dependencias y %, línea base, desembolsos, curva S, histograma | ✅ Terminada (ruta crítica, calendario y feriados, PDF y Excel) |
+| **7. Mediciones y valuaciones** | Mediciones, valuaciones, anticipo y amortización, deducciones, IVA, carátula, tasa congelada, flujo de aprobación | Siguiente |
+| **8. Aumentos, disminuciones y obras extras** | Actas de cambio y partidas extra | Pendiente |
+| **9. Reconsideraciones** | Fórmula polinómica por índices, por insumos y por diferencial cambiario | Pendiente |
+| **10. Cierre de obra** | Cuadro de cierre, valuación final, acta | Pendiente |
+| **11. Tablero, alertas y reportes** | KPIs, alertas, catálogo de reportes | Pendiente |
+| **12. Producción** | Endurecimiento, `DEPLOY.md`, HTTPS, restauración de respaldos probada | Pendiente |
+
+## 9. Decisiones tomadas
+
+1. **Independencia total de FabriHub:** sin código, paquetes ni servicios compartidos. Solo se conservan ideas
+   generales de seguridad (OTP, RBAC por módulo, RLS, auditoría), implementadas desde cero.
+2. **API como proyecto propio** (`api/`, Laravel) y **SPA separada** (`web/`), en vez de Inertia.
+3. **Multiempresa desde el inicio**, con permisos atados a la empresa activa y tres empresas de prueba.
+4. **Tasas BCV y paralela:** BCV desde bcv.org.ve (la imagen incluye el certificado intermedio que su servidor
+   no envía) y paralela/oficial desde ve.dolarapi.com; cargas manuales con segregación de funciones.
+5. **Sin importación de otros sistemas** (decidido el 14/12/2026): las bases de precios y las obras se cargan en
+   Obralia. Los datos de prueba usan una base de precios de referencia propia.
+6. **Insumos propios de la obra (fase 4):** cada obra tiene su copia de los insumos (`project_inputs`) con un solo
+   precio por insumo, compartido por todas sus partidas. Cambiarlo recalcula la obra; cambiar la base de precios no
+   la toca hasta usar *Traer precios de la base*.
+7. **Parámetros y tasa congelados en la obra:** porcentajes, IVA, bonos y tasa se copian al crearla. La tasa siempre
+   sale de las aprobadas a la fecha del presupuesto; no se puede escribir a mano en la obra.
+8. **Numeración automática:** las partidas se numeran solas según su orden, así que no hacen falta las opciones
+   "insertar espacios" ni "compactar". Un Nº alterno por partida permite imprimir otro número.
+9. **Capítulos como renglones:** una partida pertenece al último capítulo que la precede.
+10. **Cronograma calculado, no guardado (fase 6):** las fechas salen siempre del presupuesto vigente (cantidad ÷
+    (rendimiento × cuadrillas)), las precedencias y el calendario de la obra. Solo se guardan los ajustes (cuadrillas,
+    duración fija, "no antes de"), las precedencias y las líneas base, que son copias inmutables para comparar.
+11. **Precedencias:** fin-comienzo con % de avance de la predecesora (3FC50%) y comienzo-comienzo,
+    con desfase en días laborables. No hay fin-fin. Las precedencias circulares se rechazan.
+12. **Alcance propio del cronograma:** *Ver todo* en el cronograma no da acceso a los presupuestos, y el programa no
+    muestra montos; los desembolsos sí, en su propia pantalla.
+13. **Desembolsos y recursos:** cada partida reparte su monto (sin IVA) y su mano de obra y equipos por igual entre sus
+    días laborables. Los días de recursos suman lo mismo que la explosión de insumos. El avance real llega en la fase 7.

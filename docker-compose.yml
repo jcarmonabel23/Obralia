@@ -1,0 +1,147 @@
+# Obralia: orquestación local. api/ y web/ son proyectos independientes con su propio Dockerfile.
+name: obralia
+
+x-api-env: &api-env
+  APP_NAME: Obralia
+  APP_ENV: ${APP_ENV:-local}
+  APP_KEY: ${APP_KEY}
+  APP_DEBUG: ${APP_DEBUG:-false}
+  APP_URL: ${APP_URL:-http://localhost:8088}
+  FRONTEND_URL: ${FRONTEND_URL:-http://localhost:8088}
+  DB_CONNECTION: pgsql
+  DB_HOST: db
+  DB_PORT: 5432
+  DB_DATABASE: ${DB_DATABASE:-obralia}
+  DB_APP_ROLE: ${DB_APP_USER:-obralia_app}
+  MAIL_MAILER: smtp
+  MAIL_HOST: ${MAIL_HOST:-mailpit}
+  MAIL_PORT: ${MAIL_PORT:-1025}
+  MAIL_USERNAME: ${MAIL_USERNAME:-}
+  MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+  MAIL_FROM_ADDRESS: ${MAIL_FROM_ADDRESS:-no-reply@obralia.local}
+  MAIL_FROM_NAME: Obralia
+  QUEUE_CONNECTION: database
+  LOG_CHANNEL: stderr
+  LOG_LEVEL: ${LOG_LEVEL:-info}
+  CACHE_STORE: database
+  ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@obralia.local}
+  ADMIN_INITIAL_PASSWORD: ${ADMIN_INITIAL_PASSWORD}
+  RATES_PROVIDERS: ${RATES_PROVIDERS:-bcv,dolarapi}
+  AUTH_IP_PER_MINUTE: ${AUTH_IP_PER_MINUTE:-10}
+  AUTH_COOKIE_SECURE: ${AUTH_COOKIE_SECURE:-false}
+  RATES_VERIFY_SSL: ${RATES_VERIFY_SSL:-true}
+  PHP_OPCACHE_VALIDATE: ${PHP_OPCACHE_VALIDATE:-0}
+
+x-api-app-db: &api-app-db
+  DB_USERNAME: ${DB_APP_USER:-obralia_app}
+  DB_PASSWORD: ${DB_APP_PASSWORD}
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${DB_SUPERUSER_PASSWORD}
+      DB_DATABASE: ${DB_DATABASE:-obralia}
+      DB_OWNER_USER: ${DB_OWNER_USER:-obralia_owner}
+      DB_OWNER_PASSWORD: ${DB_OWNER_PASSWORD}
+      DB_APP_USER: ${DB_APP_USER:-obralia_app}
+      DB_APP_PASSWORD: ${DB_APP_PASSWORD}
+      TZ: America/Caracas
+    volumes:
+      - dbdata:/var/lib/postgresql/data
+      - ./deploy/db/init:/docker-entrypoint-initdb.d:ro
+    networks: [datos]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      retries: 20
+
+  migrate:
+    build: { context: ./api, target: app, args: { COMPOSER_FLAGS: "${COMPOSER_FLAGS:---no-dev --optimize-autoloader}" } }
+    image: obralia-api
+    command: ["migrate"]
+    environment:
+      <<: *api-env
+      DB_USERNAME: ${DB_OWNER_USER:-obralia_owner}
+      DB_PASSWORD: ${DB_OWNER_PASSWORD}
+      SEED_DEMO: ${SEED_DEMO:-true}
+    depends_on: { db: { condition: service_healthy } }
+    networks: [app, datos]
+    restart: "no"
+
+  api:
+    image: obralia-api
+    restart: unless-stopped
+    command: ["web"]
+    environment: { <<: [*api-env, *api-app-db] }
+    depends_on: { migrate: { condition: service_completed_successfully } }
+    networks: [app, datos]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/api/v1/health || exit 1"]
+      interval: 10s
+      retries: 10
+
+  queue:
+    image: obralia-api
+    restart: unless-stopped
+    command: ["queue"]
+    environment: { <<: [*api-env, *api-app-db] }
+    depends_on: { migrate: { condition: service_completed_successfully } }
+    networks: [app, datos]
+
+  scheduler:
+    image: obralia-api
+    restart: unless-stopped
+    command: ["scheduler"]
+    environment: { <<: [*api-env, *api-app-db] }
+    depends_on: { migrate: { condition: service_completed_successfully } }
+    networks: [app, datos]
+
+  web:
+    build: { context: ./web }
+    image: obralia-web
+    restart: unless-stopped
+    environment:
+      API_UPSTREAM: http://api:8080
+    ports: ["${WEB_PORT:-8088}:8080"]
+    depends_on: { api: { condition: service_healthy } }
+    networks: [app]
+
+  mailpit:
+    image: axllent/mailpit:v1.21
+    restart: unless-stopped
+    ports: ["127.0.0.1:${MAILPIT_PORT:-8027}:8025"]
+    networks: [app]
+
+  pgadmin:
+    image: dpage/pgadmin4:8.14
+    profiles: [tools]
+    environment:
+      PGADMIN_DEFAULT_EMAIL: ${ADMIN_EMAIL:-admin@obralia.local}
+      PGADMIN_DEFAULT_PASSWORD: ${DB_SUPERUSER_PASSWORD}
+    ports: ["127.0.0.1:${PGADMIN_PORT:-5052}:80"]
+    networks: [datos]
+
+  backup:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      PGHOST: db
+      PGUSER: postgres
+      PGPASSWORD: ${DB_SUPERUSER_PASSWORD}
+      PGDATABASE: ${DB_DATABASE:-obralia}
+    volumes:
+      - ./backups:/backups
+      - ./deploy/backup/backup.sh:/backup.sh:ro
+    entrypoint: ["sh", "/backup.sh"]
+    depends_on: { db: { condition: service_healthy } }
+    networks: [datos]
+
+networks:
+  app: {}
+  datos: { internal: true }
+
+volumes:
+  dbdata: {}

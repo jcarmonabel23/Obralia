@@ -1,0 +1,15 @@
+# Desarrollo: monta el código de la API (vendor con dependencias de desarrollo) y publica la BD en localhost.
+services:
+  migrate:
+    build: { args: { COMPOSER_FLAGS: "" } }
+    volumes: ["./api:/var/www/html"]
+  api:
+    volumes: ["./api:/var/www/html"]
+    environment: { APP_DEBUG: "true", PHP_OPCACHE_VALIDATE: "1" }
+  queue:
+    volumes: ["./api:/var/www/html"]
+  scheduler:
+    volumes: ["./api:/var/www/html"]
+  db:
+    ports: ["127.0.0.1:5433:5432"]
+    networks: [datos, app]

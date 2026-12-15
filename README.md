@@ -1,1 +1,78 @@
 # Obralia
+
+Sistema web de presupuesto y control de obras, multiempresa y multimoneda
+(US$ / Bs. con tasas BCV y paralela). Plan y decisiones: [PLAN.md](PLAN.md).
+
+| Carpeta | Qué es |
+|---|---|
+| `api/` | **API REST independiente** (Laravel 12, PHP 8.4, PostgreSQL 16). Prefijo `/api/v1`. |
+| `web/` | **Cliente web independiente** (React + TypeScript + Mantine, Vite). Consume solo la API. |
+| `deploy/` | Inicialización de la base (roles `owner`/`app`) y script de respaldos. |
+| `scripts/smoke.sh` | Prueba end-to-end de la API contra los contenedores. |
+
+## Arranque (Docker)
+
+```bash
+cp .env.example .env          # cambie APP_KEY y las contraseñas DB_*
+docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build
+```
+
+- Aplicación: http://localhost:8088 · Correo de desarrollo (OTP): http://localhost:8027
+- `migrate` ejecuta las migraciones y `obralia:install` (catálogos + administrador). Con `SEED_DEMO=true`
+  carga además los datos de prueba.
+- Generar `APP_KEY`: `docker compose run --rm migrate php artisan key:generate --show`.
+- El administrador de plataforma es `ADMIN_EMAIL` con la clave `ADMIN_INITIAL_PASSWORD`; se le exige cambiarla.
+
+### Datos de prueba (`SEED_DEMO=true`)
+
+Contraseña de todos los usuarios demo: `Obralia*Demo2026` (no exigen cambio; **solo para pruebas**).
+El código OTP llega a Mailpit.
+
+| Usuario | Constructora Ávila | Obras del Lago | Ingeniería Orinoco |
+|---|---|---|---|
+| `gerente@obralia.local` | Administración completa | Consulta | — |
+| `presupuesto@obralia.local` | Presupuestista (precios y obras) | — | Presupuestista |
+| `residente@obralia.local` | — | Consulta; solo ve su obra asignada (LAG-001) | — |
+| `administracion@obralia.local` | Tasas (aprueba) | Tasas | Tasas |
+| `consulta@obralia.local` | Consulta + auditoría | Consulta + auditoría | Consulta + auditoría |
+
+Bases de precios: cada constructora tiene la base *Precios de referencia 2026 (demo)*, con insumos y partidas
+de ejemplo en US$ (precios ilustrativos, no son una cotización).
+
+Obras: VIV-001 (Ávila), LAG-001 en bolívares y LAG-002 (Lago), ORI-001 (Orinoco). VIV-001 y LAG-001 traen el
+programa encadenado.
+
+## Presupuestos
+
+- **Alcance:** con *Ver todo* se ven todas las obras de la empresa; con *Ver lo propio*, solo las asignadas
+  (*Obras → Usuarios asignados*).
+- **Precio unitario:** el del APU o un *precio asumido*. *Llegar a un precio* despeja la utilidad o el rendimiento.
+- **Proteger** bloquea cualquier cambio del presupuesto. Protege y desprotege quien tiene *Configurar*.
+- **Descargas:** presupuesto (con o sin IVA), análisis e insumos en PDF y Excel.
+
+## Cronograma
+
+- Se calcula solo con el presupuesto: duración = cantidad ÷ (rendimiento × cuadrillas), en días laborables. Cambiar
+  cantidades o rendimientos mueve el programa al instante.
+- **Programa:** Gantt con ruta crítica y holguras. En cada partida: cuadrillas, duración fija (0 = hito),
+  "no empezar antes de" y predecesoras (FC con % de avance, CC, desfase). *Encadenar* las ordena de una vez.
+- **Calendario:** fecha de inicio, plazo, días laborables y feriados de la obra.
+- **Líneas base:** foto del programa para comparar fechas y la curva S. Guardar una exige *Crear*; borrarla, *Eliminar*.
+- **Desembolsos y curva S** y **Personal y equipos** por semana o por mes, con descarga en PDF y Excel.
+
+## Pruebas
+
+```bash
+# PHPUnit (usa la base obralia_test; se niega a correr contra otra)
+docker compose -f docker-compose.yml -f docker-compose.dev.yml run --rm --no-deps migrate php artisan test
+# End-to-end contra los contenedores (requiere datos demo y AUTH_IP_PER_MINUTE alto en .env)
+docker run --rm --network obralia_app -v "$PWD/scripts:/s:ro" alpine:3.20 sh -c "apk add -q curl jq && sh /s/smoke.sh"
+# Cliente web
+cd web && npm ci && npm run build
+```
+
+## Desarrollo del cliente web sin Docker
+
+```bash
+cd web && npm install && npm run dev    # http://localhost:5173, reenvía /api a http://localhost:8088
+```
