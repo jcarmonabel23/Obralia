@@ -155,6 +155,7 @@ final class EscalationService
     {
         return DB::transaction(function () use ($project, $d) {
             $p = Project::whereKey($project->id)->lockForUpdate()->firstOrFail();
+            \App\Models\Closing::assertOpen($p->id);
             $v = Valuation::where('project_id', $p->id)->find($d['valuation_id']);
             if (! $v || $v->status !== 'APPROVED') {
                 throw ApiException::unprocessable('VALUATION', 'Elija una valuación aprobada de la obra: solo se reconsidera lo ya valuado.');

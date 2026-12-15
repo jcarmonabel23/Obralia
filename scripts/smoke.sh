@@ -159,6 +159,19 @@ check "aprobada no se modifica" "$(req PUT "/escalations/$PRJ/$E1" "$TP" "{\"not
 check "por insumos: cemento cambiado" "$(req GET "/escalations/$PRJ/$E2" "$TP" "" "$AV" >/dev/null; body | jq -r "[.data.inputs[]|select(.code==\"CEM-GRIS\")|.current_value|tonumber == 10.5]|.[0]")" true
 check "presupuestista no aprueba" "$(req POST "/escalations/$PRJ/$E2/approve" "$TP" "" "$AV")" 403
 check "residente no ve reconsideraciones de otra empresa" "$(req GET "/escalations/$PRJ" "$TR")" 404
+
+echo "== Cierre de obra"
+check "VIV-001 sin cierre (vista previa)" "$(req GET "/closings/$PRJ" "$TP" "" "$AV" >/dev/null; body | jq -r ".data.closing")" null
+check "VIV-001 bloqueada por documentos abiertos" "$(body | jq -r "[.data.checks[]|select(.level==\"error\")]|length > 0")" true
+CAS=$(req GET "/project-picker?module=CLS_CLOSING&q=CAS-001" "$TP" "" "$AV" >/dev/null; body | jq -r ".data[0].id")
+check "CAS-001 cerrada" "$(req GET "/closings/$CAS" "$TP" "" "$AV" >/dev/null; body | jq -r ".data.closing.status")" APPROVED
+check "CAS-001: anticipo amortizado" "$(body | jq -r ".data.summary.advancePending")" 0.00
+check "CAS-001: obra no ejecutada > 0" "$(body | jq -r "(.data.summary.unexecuted|tonumber) > 0")" true
+check "cuadro de cierre en PDF" "$(req GET "/closings/$CAS/export?doc=table&format=pdf" "$TP" "" "$AV")" 200
+check "acta de terminación en PDF" "$(req GET "/closings/$CAS/export?doc=act&format=pdf" "$TP" "" "$AV")" 200
+check "obra cerrada no admite valuaciones" "$(req POST "/valuations/$CAS" "$TP" "{}" "$AV")" 409
+check "código PROJECT_CLOSED" "$(body | jq -r .error.code)" PROJECT_CLOSED
+check "residente no ve cierres de otra empresa" "$(req GET "/closings/$CAS" "$TR")" 404
 check "residente: mediciones solo de su obra" "$(req GET '/project-picker?module=PRJ_MEASUREMENTS' "$TR" >/dev/null; body | jq -r '[.data[].code]|join(",")')" LAG-001
 check "residente no crea valuaciones" "$(req POST "/valuations/$(body | jq -r '.data[0].id')" "$TR" '{}')" 403
 check "presupuestista no protege" "$(req POST "/projects/$CP/budget/protect" "$TP" "" "$AV")" 403

@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { get } from '@/api/client';
-import type { AdvanceRow, AdvanceStatus, ChangeOrderDetail, ChangeOrdersOverview, EscalationDetail, EscalationMethod, EscalationsOverview, EscProject, Deduction, DeductionBase, MeasurementRow, MeasurementSummaryRow, PickerProject, ValProject, ValuationDetail, ValuationStatus, ValuationsOverview } from '@/api/types';
+import type { AdvanceRow, AdvanceStatus, ChangeOrderDetail, ChangeOrdersOverview, ClosingDetail, ClosingProject, EscalationDetail, EscalationMethod, EscalationsOverview, EscProject, Deduction, DeductionBase, MeasurementRow, MeasurementSummaryRow, PickerProject, ValProject, ValuationDetail, ValuationStatus, ValuationsOverview } from '@/api/types';
 
 type Answer<T> = { project: ValProject; data: T };
 type Page<T> = { data: T[]; meta: { total: number; page: number; perPage: number; lastPage: number } };
@@ -26,6 +26,9 @@ export const useEscalations = (pid: string) =>
   useQuery({ queryKey: ['valuations', pid, 'escalations'], queryFn: () => get<{ project: EscProject; data: EscalationsOverview }>(`/escalations/${pid}`) });
 export const useEscalation = (pid: string, eid: string) =>
   useQuery({ queryKey: ['valuations', pid, 'escalation', eid], queryFn: () => get<{ project: EscProject; data: EscalationDetail }>(`/escalations/${pid}/${eid}`) });
+
+export const useClosing = (pid: string) =>
+  useQuery({ queryKey: ['valuations', pid, 'closing'], queryFn: () => get<{ project: ClosingProject; data: ClosingDetail }>(`/closings/${pid}`) });
 
 /** Métodos de reconsideración, con lo que hace cada uno. */
 export const ESC_METHODS: Record<EscalationMethod, { label: string; short: string; help: string }> = {
@@ -65,5 +68,6 @@ export const VAL_VIEWS = [
   { module: 'VAL_DEDUCTIONS', route: '/valuaciones/retenciones', label: 'Retenciones' },
   { module: 'VAL_CHANGES', route: '/valuaciones/modificaciones', label: 'Modificaciones' },
   { module: 'ESC_ESCALATIONS', route: '/reconsideraciones/listado', label: 'Reconsideraciones' },
+  { module: 'CLS_CLOSING', route: '/cierre/obras', label: 'Cierre' },
 ] as const;
 export type ValView = (typeof VAL_VIEWS)[number]['module'];

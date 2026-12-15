@@ -244,6 +244,7 @@ final class ValuationService
     {
         return DB::transaction(function () use ($project, $d) {
             $p = Project::whereKey($project->id)->lockForUpdate()->firstOrFail();
+            \App\Models\Closing::assertOpen($p->id);
             if (! $p->is_protected) {
                 throw ApiException::conflict('BUDGET_NOT_PROTECTED', 'Proteja el presupuesto antes de valuar: los precios de la valuación son los del presupuesto.');
             }

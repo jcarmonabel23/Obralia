@@ -83,6 +83,7 @@ final class MeasurementService
     public function save(Project $p, ?Measurement $m, array $d): Measurement
     {
         return DB::transaction(function () use ($p, $m, $d) {
+            \App\Models\Closing::assertOpen($p->id);
             if ($m) {
                 $m = Measurement::whereKey($m->id)->lockForUpdate()->firstOrFail();
                 if ($m->status !== 'DRAFT') {

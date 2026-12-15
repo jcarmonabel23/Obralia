@@ -19,6 +19,7 @@ use App\Http\Controllers\Api\V1\Projects\ProjectPickerController;
 use App\Http\Controllers\Api\V1\Valuations\MeasurementsController;
 use App\Http\Controllers\Api\V1\Valuations\ChangeOrdersController;
 use App\Http\Controllers\Api\V1\Valuations\EscalationsController;
+use App\Http\Controllers\Api\V1\Valuations\ClosingsController;
 use App\Http\Controllers\Api\V1\Valuations\ValuationsController;
 use App\Http\Controllers\Api\V1\Settings\BonusesController;
 use App\Http\Controllers\Api\V1\Settings\CompanyProfileController;
@@ -242,6 +243,17 @@ Route::middleware(['auth.token', 'throttle:api'])->group(function () {
         Route::post('{eid}/return', 'returnToDraft')->middleware('module:ESC_ESCALATIONS,view');
         Route::post('{eid}/approve', 'approve')->middleware('module:ESC_ESCALATIONS,approve');
         Route::delete('{eid}', 'destroy')->middleware('module:ESC_ESCALATIONS,delete');
+    });
+
+    Route::prefix('closings/{id}')->controller(ClosingsController::class)->group(function () {
+        Route::get('', 'show')->middleware('module:CLS_CLOSING,view');
+        Route::post('', 'store')->middleware('module:CLS_CLOSING,add_new');
+        Route::put('', 'update')->middleware('module:CLS_CLOSING,edit');
+        Route::get('export', 'export')->middleware(['module:CLS_CLOSING,download', 'throttle:export']);
+        Route::post('submit', 'submit')->middleware('module:CLS_CLOSING,edit');
+        Route::post('return', 'returnToDraft')->middleware('module:CLS_CLOSING,view');
+        Route::post('approve', 'approve')->middleware('module:CLS_CLOSING,approve');
+        Route::delete('', 'destroy')->middleware('module:CLS_CLOSING,delete');
     });
 
     // --- Base de precios ----------------------------------------------------------------------

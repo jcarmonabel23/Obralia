@@ -137,6 +137,7 @@ final class ChangeOrderService
     {
         return DB::transaction(function () use ($project, $d) {
             $p = Project::whereKey($project->id)->lockForUpdate()->firstOrFail();
+            \App\Models\Closing::assertOpen($p->id);
             if (! $p->is_protected) {
                 throw ApiException::conflict('BUDGET_NOT_PROTECTED', 'Proteja el presupuesto antes de modificarlo: el presupuesto protegido es el contrato original.');
             }

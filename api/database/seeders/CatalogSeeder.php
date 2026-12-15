@@ -39,7 +39,8 @@ class CatalogSeeder extends Seeder
             ['VAL_CHANGES', 'VALUATIONS', 'Modificaciones', 'arrows-diff', '/valuaciones/modificaciones', 'company', ['access', 'view', 'view_all', 'add_new', 'edit', 'delete', 'approve', 'download'], 44],
             ['ESCALATION', null, 'Reconsideraciones', 'trending-up', '/reconsideraciones', 'company', ['access'], 50],
             ['ESC_ESCALATIONS', 'ESCALATION', 'Reconsideraciones de precios', 'trending-up', '/reconsideraciones/listado', 'company', ['access', 'view', 'view_all', 'add_new', 'edit', 'delete', 'approve', 'download'], 51],
-            ['CLOSING', null, 'Cierre de obra', 'flag', '/cierre', 'company', ['access', 'view'], 60, 'Disponible en la fase 10.'],
+            ['CLOSING', null, 'Cierre de obra', 'flag', '/cierre', 'company', ['access'], 60],
+            ['CLS_CLOSING', 'CLOSING', 'Cierre de obra', 'flag', '/cierre/obras', 'company', ['access', 'view', 'view_all', 'add_new', 'edit', 'delete', 'approve', 'download'], 61],
 
             ['PRICES', null, 'Base de precios', 'database', '/precios', 'company', ['access'], 70],
             ['PRC_BOOKS', 'PRICES', 'Bases de precios', 'books', '/precios/bases', 'company', self::CRUD, 71],

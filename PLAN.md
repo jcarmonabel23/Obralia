@@ -9,7 +9,7 @@ independiente**: no comparte código, dependencias ni servicios con FabriHub ni 
 - **Multiempresa** desde el inicio: cada usuario elige la constructora con la que trabaja y sus permisos dependen de ella.
 - Rama de desarrollo: `dev` → `qa` → `main`.
 
-> **Estado (15/12/2026):** fases 0 a 9 terminadas (la 5, migración de datos de otro sistema, se retiró). Ver la tabla de la sección 8.
+> **Estado (15/12/2026):** fases 0 a 10 terminadas (la 5, migración de datos de otro sistema, se retiró). Ver la tabla de la sección 8.
 
 ---
 
@@ -172,8 +172,8 @@ por prefijo y con `*` para "contiene".
 | **7. Mediciones y valuaciones** | Mediciones, valuaciones, anticipo y amortización, deducciones, IVA, carátula, tasa congelada, flujo de aprobación | ✅ Terminada (carátula y detalle en PDF/Excel, curva S real) |
 | **8. Aumentos, disminuciones y obras extras** | Actas de cambio y partidas extra | ✅ Terminada (actas con aumentos, disminuciones y obras extras con análisis o precio convenido; PDF y Excel) |
 | **9. Reconsideraciones** | Fórmula polinómica por índices, por insumos y por diferencial cambiario | ✅ Terminada (una por valuación aprobada y método; descuento del anticipo; PDF y Excel) |
-| **10. Cierre de obra** | Cuadro de cierre, valuación final, acta | Siguiente |
-| **11. Tablero, alertas y reportes** | KPIs, alertas, catálogo de reportes | Pendiente |
+| **10. Cierre de obra** | Cuadro de cierre, valuación final, acta | ✅ Terminada (liquidación, acta de terminación, bloqueo de la obra cerrada; PDF y Excel) |
+| **11. Tablero, alertas y reportes** | KPIs, alertas, catálogo de reportes | Siguiente |
 | **12. Producción** | Endurecimiento, `DEPLOY.md`, HTTPS, restauración de respaldos probada | Pendiente |
 
 ## 9. Decisiones tomadas
@@ -227,3 +227,8 @@ por prefijo y con `*` para "contiene".
     de contrato se ajusta en esa proporción. El diferencial cambiario solo aplica a contratos en Bs. A lo reconocido
     se le descuenta la parte del anticipo amortizado en la valuación. Insumos sin familia y partidas sin análisis no se
     ajustan (se avisa); sin índices no se puede enviar.
+19. **Cierre de obra (fase 10):** uno por obra, con el mismo flujo de aprobación. No se envía con valuaciones, actas o
+    reconsideraciones abiertas; la falta de valuación final, el anticipo sin amortizar y la obra no ejecutada solo se
+    avisan. Liquidación sin IVA: saldo = reconsideraciones aprobadas − anticipo por amortizar (positivo, a favor del
+    contratista). Al aprobar se congelan cuadro, liquidación y tasa, la obra pasa a TERMINADA y no admite valuaciones,
+    mediciones, actas ni reconsideraciones. Un cierre aprobado no se reabre.

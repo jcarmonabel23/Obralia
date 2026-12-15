@@ -125,7 +125,7 @@ export function AppLayout() {
           )}
         </AppShell.Section>
         <AppShell.Section>
-          <Text size="xs" c="dimmed" ta="center" py={6}>{company?.rif} · Obralia 0.9</Text>
+          <Text size="xs" c="dimmed" ta="center" py={6}>{company?.rif} · Obralia 0.10</Text>
         </AppShell.Section>
       </AppShell.Navbar>
 

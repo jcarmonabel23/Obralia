@@ -42,8 +42,9 @@ de ejemplo en US$ (precios ilustrativos, no son una cotización).
 Obras: VIV-001 (Ávila), LAG-001 en bolívares y LAG-002 (Lago), ORI-001 (Orinoco). VIV-001 y LAG-001 traen el
 programa encadenado. VIV-001 trae además anticipo, retenciones, mediciones, la valuación Nº 1 aprobada y la Nº 2 en
 borrador, el acta de modificación Nº 1 aprobada (un aumento, una disminución y dos obras extras) y dos
-reconsideraciones de la valuación 1: la Nº 1 polinómica aprobada y la Nº 2 por insumos en borrador. En Ávila,
-`presupuesto@` elabora mediciones, valuaciones, actas y reconsideraciones, y `administracion@` las aprueba.
+reconsideraciones de la valuación 1: la Nº 1 polinómica aprobada y la Nº 2 por insumos en borrador. CAS-001 (Ávila)
+es una obra terminada con valuación final, una reconsideración y su cierre aprobado. En Ávila,
+`presupuesto@` elabora mediciones, valuaciones, actas, reconsideraciones y cierres, y `administracion@` los aprueba.
 
 ## Presupuestos
 
@@ -95,6 +96,15 @@ reconsideraciones de la valuación 1: la Nº 1 polinómica aprobada y la Nº 2 p
   - **Diferencial cambiario** (contratos en Bs.): cada partida valuada se recalcula con la tasa de la ejecución.
 - Se descuenta la parte cubierta por el anticipo amortizado en la valuación. Mismo flujo de aprobación (quien elabora
   no aprueba). Descargas en PDF y Excel.
+
+## Cierre de obra
+
+- **Cierre** (*Cierre de obra*): cuadro de cierre (cada partida contratada contra lo valuado, con lo no ejecutado) y
+  liquidación (contrato modificado, valuado, reconsideraciones, anticipo, retenciones acumuladas y saldo). Sin cierre
+  se ve como vista previa.
+- Se inicia con las fechas de terminación, recepción provisional y del acta; se envía cuando no quedan documentos
+  abiertos y lo aprueba otra persona. Al aprobar, la obra queda terminada y cerrada a documentos nuevos.
+- **Descargas:** cuadro de cierre en PDF y Excel, acta de terminación en PDF.
 
 ## Pruebas
 

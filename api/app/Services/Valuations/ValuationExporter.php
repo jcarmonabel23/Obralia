@@ -15,7 +15,7 @@ final class ValuationExporter
 {
     use WritesDocuments;
 
-    public function __construct(private ValuationService $valuations, private MeasurementService $measurements, private ChangeOrderService $orders, private EscalationService $escalations) {}
+    public function __construct(private ValuationService $valuations, private MeasurementService $measurements, private ChangeOrderService $orders, private EscalationService $escalations, private ClosingService $closings) {}
 
     private function file(Project $p, string $what, string $format): string
     {
@@ -155,6 +155,54 @@ final class ValuationExporter
         foreach ([['Monto valuado', $s['valued']], ['Variación de precios sobre lo valuado', $s['gross']],
             ['Menos: parte cubierta por el anticipo', '-'.$s['advanceShare']], ['Reconsideración a reconocer', $s['variation']]] as [$label, $value]) {
             $this->row(['', $label, '', '', '', '', $f($value)], $label === 'Reconsideración a reconocer' ? 'bold' : 'normal');
+        }
+
+        return $this->xlsxResponse($path, $name);
+    }
+
+    /** Cuadro de cierre (PDF o Excel) o acta de terminación (PDF). */
+    public function closing(Project $p, string $doc, string $format): Response
+    {
+        $d = $this->closings->detail($p);
+        if ($doc === 'act' && ! $d['closing']) {
+            throw \App\Exceptions\ApiException::conflict('NO_CLOSING', 'Inicie el cierre de la obra para emitir su acta.');
+        }
+        $date = $d['closing'] ? \Illuminate\Support\Carbon::parse($d['closing']['closing_date']) : now();
+        $name = $this->file($p, $doc === 'act' ? 'acta-terminacion' : 'cuadro-cierre', $format);
+        if ($format === 'pdf') {
+            return $doc === 'act'
+                ? $this->pdfResponse('exports.closing-act', $this->common($p) + ['title' => 'Acta de terminación y cierre de obra', 'd' => $d, 'docDate' => $date], $name)
+                : $this->pdfResponse('exports.closing-table', $this->common($p) + ['title' => 'Cuadro de cierre de obra', 'd' => $d, 'docDate' => $date], $name, 'landscape');
+        }
+        $path = $this->openXlsx();
+        $f = fn ($x) => $x === null ? null : (float) $x;
+        $this->row([$p->company->legal_name ?? $p->company->name], 'title');
+        $this->row(["Obra {$p->code}: {$p->name}"], 'bold');
+        $this->row(['Cuadro de cierre · '.$date->format('d/m/Y').' · '.($p->currency_code === 'USD' ? 'US$' : 'Bs.').' sin IVA'
+            .(($d['closing']['status'] ?? null) === 'APPROVED' ? '' : ' · NO APROBADO')]);
+        $this->row([]);
+        $this->widths([8, 60, 8, 12, 12, 12, 12, 12, 12, 14, 14, 14]);
+        $this->row(['Nº', 'Descripción', 'Unidad', 'Precio', 'Original', 'Modificación', 'Contratado', 'Valuado', 'Pendiente', 'Monto contratado', 'Monto valuado', 'No ejecutado'], 'head');
+        foreach ($d['rows'] as $r) {
+            if ($r['row_type'] === 'CHAPTER') {
+                $this->row([$r['number'], $r['description']], 'bold');
+
+                continue;
+            }
+            $this->row([$r['number'], $r['description'], $r['unit_code'] ?? '', $f($r['unit_price']), $f($r['original']), $f($r['changes']), $f($r['contracted']),
+                $f($r['valued']), $f($r['pending']), $f($r['contracted_amount']), $f($r['valued_amount']), $f($r['pending_amount'])]);
+        }
+        $s = $d['summary'];
+        $this->row([]);
+        $lines = [['Contrato original', $s['original']], ['Aumentos', $s['increases']], ['Disminuciones', $s['decreases']], ['Obras extras', $s['extras']],
+            ['Contrato modificado', $s['contract']], ['Valuado', $s['valued']], ['Obra no ejecutada', $s['unexecuted']], ['Reconsideraciones aprobadas', $s['escalations']],
+            ['Total reconocido', $s['recognized']], ['Anticipo recibido', $s['advanceReceived']], ['Anticipo amortizado', $s['advanceAmortized']], ['Anticipo por amortizar', $s['advancePending']]];
+        foreach ($s['retentions'] as $x) {
+            $lines[] = [$x['name'].' (acumulada)', $x['amount']];
+        }
+        $lines[] = ['Saldo de la liquidación', $s['balance']];
+        foreach ($lines as [$label, $value]) {
+            $this->row(['', $label, '', '', '', '', '', '', '', '', '', $f($value)], in_array($label, ['Contrato modificado', 'Total reconocido', 'Saldo de la liquidación'], true) ? 'bold' : 'normal');
         }
 
         return $this->xlsxResponse($path, $name);

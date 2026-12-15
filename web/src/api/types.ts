@@ -210,3 +210,27 @@ export interface EscalationDetail {
   escalation: EscalationHeader; families: EscalationFamily[]; inputs: EscalationInput[]; items: EscalationItem[]; checks: EscalationCheck[];
   summary: { valued: string; amortization: string; gross: string; advanceShare: string; variation: string; advancePct: string; variationPct: string; currency: Currency };
 }
+
+// --- Cierre de obra ------------------------------------------------------------------------------
+export type ClosingProject = ValProject & { duration_days: number | null; contract_number: string | null; client_name: string | null };
+export interface ClosingHeader {
+  id: string; closing_date: string; completion_date: string; acceptance_date: string | null; observations: string | null; notes: string | null;
+  status: ValuationStatus; rate_type: RateType; rate: string | null; rate_date: string | null; submitted_at: string | null; approved_at: string | null;
+  return_reason: string | null; created_by: string | null; submitted_by: string | null; approved_by: string | null;
+  people: { createdBy: string | null; submittedBy: string | null; approvedBy: string | null };
+}
+export interface ClosingRow {
+  id: string; row_type: 'CHAPTER' | 'ITEM'; number: string; description: string; code?: string | null; unit_code?: string | null; unit_price?: string; origin?: ItemOrigin;
+  original?: string; changes?: string; contracted?: string; valued?: string; pending?: string; contracted_amount?: string; valued_amount?: string; pending_amount?: string;
+}
+export interface ClosingSummary {
+  original: string; increases: string; decreases: string; extras: string; contract: string; valued: string; executionPct: string; unexecuted: string;
+  escalations: string; recognized: string; advanceReceived: string; advanceAmortized: string; advancePending: string; net: string; vat: string;
+  deductions: string; payable: string; retentions: { name: string; amount: string }[]; balance: string; currency: Currency; valuations: number; finalValuation: boolean;
+}
+export interface ClosingDetail {
+  closing: ClosingHeader | null; canCreate: boolean; createHint: string | null; rows: ClosingRow[]; summary: ClosingSummary; checks: EscalationCheck[];
+  valuationsList: { id: string; name: string; period_start: string; period_end: string; is_final: boolean; gross: string; amortization: string; payable: string }[];
+  escalationsList: { id: string; name: string; method: EscalationMethod; variation: string }[];
+  equivalent: { rate: string; date: string; estimated: boolean; currency: Currency; contract: string; valued: string; balance: string } | null;
+}

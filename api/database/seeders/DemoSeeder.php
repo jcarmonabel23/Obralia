@@ -22,6 +22,7 @@ use App\Services\Projects\ProjectService;
 use App\Services\Rates\RateService;
 use App\Services\Schedule\ScheduleService;
 use App\Services\Valuations\ChangeOrderService;
+use App\Services\Valuations\ClosingService;
 use App\Services\Valuations\EscalationService;
 use App\Services\Valuations\MeasurementService;
 use App\Services\Valuations\ValuationService;
@@ -79,7 +80,7 @@ class DemoSeeder extends Seeder
             'PROJECTS' => ['PRJ_PROJECTS', 'PRJ_BUDGETS'],
             'SCHEDULE' => ['SCH_GANTT', 'SCH_CASHFLOW', 'SCH_RESOURCES'],
             'MEASURE' => ['PRJ_MEASUREMENTS'],
-            'VAL' => ['VAL_VALUATIONS', 'VAL_CHANGES', 'ESC_ESCALATIONS'],
+            'VAL' => ['VAL_VALUATIONS', 'VAL_CHANGES', 'ESC_ESCALATIONS', 'CLS_CLOSING'],
             'VAL_TERMS' => ['VAL_ADVANCES', 'VAL_DEDUCTIONS'],
         ];
 
@@ -172,6 +173,10 @@ class DemoSeeder extends Seeder
         $this->valuations($companies['AVILA'], 'VIV-001');
         $this->changeOrders($companies['AVILA'], 'VIV-001');
         $this->escalations($companies['AVILA'], 'VIV-001');
+        $this->project($companies['AVILA'], 'GENERAL', ['code' => 'CAS-001', 'name' => 'Caseta de vigilancia (demo, terminada)', 'client_name' => 'Inversiones Los Naranjos Demo, C.A.', 'city' => 'Caracas', 'state' => 'Distrito Capital', 'duration_days' => 45], [
+            'OBRAS' => [['REPLANTEO', 40], ['CONC-180', 2.5], ['PARED-BC15', 36]],
+        ]);
+        $this->finished($companies['AVILA'], 'CAS-001');
         $this->residentMeasurement($companies['LAGO'], 'LAG-001');
         $this->schedule($companies['LAGO'], 'LAG-001', '100');
         $this->project($companies['ORINOCO'], 'GENERAL', ['code' => 'ORI-001', 'name' => 'Caseta de vigilancia (demo)', 'city' => 'Ciudad Guayana', 'state' => 'Bolívar', 'duration_days' => 45], [
@@ -352,6 +357,68 @@ class DemoSeeder extends Seeder
                 }
             });
             $this->command?->info("Reconsideraciones demo de {$code}: Nº 1 polinómica aprobada, Nº 2 por insumos en borrador");
+        });
+    }
+
+    /**
+     * Obra terminada y cerrada: anticipo del 20 %, valuación 1 y valuación final aprobadas (quedan 4 M2 de pared sin
+     * ejecutar), reconsideración polinómica de la valuación 1 y cierre aprobado.
+     */
+    private function finished(Company $company, string $code): void
+    {
+        DbContext::forCompany($company->id, function () use ($code) {
+            $p = Project::where('code', $code)->first();
+            if (! $p || Valuation::where('project_id', $p->id)->exists()) {
+                return;
+            }
+            $start = now()->subMonths(3)->startOfWeek();
+            \Illuminate\Support\Facades\DB::table('projects')->where('id', $p->id)->update([
+                'start_date' => $start->toDateString(), 'budget_date' => $start->copy()->subMonth()->toDateString(), 'status' => 'IN_PROGRESS',
+            ]);
+            $p->refresh();
+            $items = BudgetItem::where('project_id', $p->id)->where('row_type', 'ITEM')->orderBy('position')->get()->values();
+            $vs = app(ValuationService::class);
+            $day = fn (int $n) => $start->copy()->addDays($n)->toDateString();
+            $this->as('presupuesto@obralia.local', function () use ($p) {
+                app(BudgetService::class)->setProtected($p, true);
+                $p->update(['contract_number' => 'CT-2026-009 (demo)', 'advance_pct' => 20, 'deductions' => [['name' => 'Retención de fiel cumplimiento', 'base' => 'GROSS', 'pct' => '5']]]);
+            });
+            $this->as('administracion@obralia.local', fn () => Advance::create(['project_id' => $p->id, 'received_on' => $day(-5), 'reference' => 'TRF-0101 (demo)',
+                'amount' => (string) \Brick\Math\BigDecimal::of($p->fresh()->subtotal)->multipliedBy('0.20')->toScale(2, \Brick\Math\RoundingMode::HALF_UP)]));
+            $valuate = function (array $q, string $from, string $to, bool $final) use ($p, $vs) {
+                $v = $this->as('presupuesto@obralia.local', function () use ($p, $vs, $q, $from, $to, $final) {
+                    $v = $vs->create($p->fresh(), ['period_start' => $from, 'period_end' => $to, 'valuation_date' => now()->toDateString(), 'is_final' => $final]);
+                    $vs->setQuantities($p, $v, $q);
+                    $vs->submit($p, $v);
+
+                    return $v;
+                });
+                $this->as('administracion@obralia.local', fn () => $vs->approve($p, $v));
+
+                return $v;
+            };
+            try {
+                $v1 = $valuate([['budget_item_id' => $items[0]->id, 'quantity' => '40'], ['budget_item_id' => $items[1]->id, 'quantity' => '2.5']], $day(0), $day(20), false);
+                $valuate([['budget_item_id' => $items[2]->id, 'quantity' => '32']], $day(21), $day(44), true);
+                $es = app(EscalationService::class);
+                $e = $this->as('presupuesto@obralia.local', function () use ($p, $v1, $es) {
+                    $e = $es->create($p, ['valuation_id' => $v1->id, 'method' => 'POLYNOMIAL']);
+                    $es->submit($p, $e);
+
+                    return $e;
+                });
+                $this->as('administracion@obralia.local', fn () => $es->approve($p, $e));
+                $cs = app(ClosingService::class);
+                $this->as('presupuesto@obralia.local', function () use ($p, $cs, $day) {
+                    $cs->create($p, ['closing_date' => now()->toDateString(), 'completion_date' => $day(44), 'acceptance_date' => $day(50),
+                        'observations' => 'Quedan 4 M2 de pared sin ejecutar por instrucción del propietario. Garantía de un año sobre la obra ejecutada (demo).']);
+                    $cs->submit($p);
+                });
+                $this->as('administracion@obralia.local', fn () => $cs->approve($p));
+                $this->command?->info("Obra demo {$code} terminada: dos valuaciones, una reconsideración y cierre aprobado");
+            } catch (\App\Exceptions\ApiException $x) {
+                $this->command?->warn("Cierre demo de {$code} incompleto: {$x->getMessage()}");
+            }
         });
     }
 
