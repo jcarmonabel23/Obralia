@@ -14,6 +14,10 @@
 <table style="width:100%"><tr>
 <td style="width:49%;vertical-align:top">
   <table class="grid"><thead><tr><th colspan="2">Contrato (sin IVA, {{ $symbol }})</th></tr></thead><tbody>
+    @if((float) $s['changes'] != 0)
+    <tr><td>Contrato original</td><td class="r">{{ $n($s['original']) }}</td></tr>
+    <tr><td>Modificaciones aprobadas</td><td class="r">{{ $n($s['changes']) }}</td></tr>
+    @endif
     <tr><td>Monto del contrato</td><td class="r">{{ $n($s['contract']) }}</td></tr>
     <tr><td>Valuado anterior</td><td class="r">{{ $n($s['previous']) }}</td></tr>
     <tr><td>Esta valuación</td><td class="r">{{ $n($s['current']) }}</td></tr>

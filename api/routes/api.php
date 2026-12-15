@@ -17,6 +17,7 @@ use App\Http\Controllers\Api\V1\Projects\ProjectsController;
 use App\Http\Controllers\Api\V1\Schedule\ScheduleController;
 use App\Http\Controllers\Api\V1\Projects\ProjectPickerController;
 use App\Http\Controllers\Api\V1\Valuations\MeasurementsController;
+use App\Http\Controllers\Api\V1\Valuations\ChangeOrdersController;
 use App\Http\Controllers\Api\V1\Valuations\ValuationsController;
 use App\Http\Controllers\Api\V1\Settings\BonusesController;
 use App\Http\Controllers\Api\V1\Settings\CompanyProfileController;
@@ -210,6 +211,23 @@ Route::middleware(['auth.token', 'throttle:api'])->group(function () {
         Route::post('{vid}/approve', 'approve')->middleware('module:VAL_VALUATIONS,approve');
         Route::post('{vid}/reopen', 'reopen')->middleware('module:VAL_VALUATIONS,configure');
         Route::delete('{vid}', 'destroy')->middleware('module:VAL_VALUATIONS,delete');
+    });
+    Route::prefix('change-orders/{id}')->controller(ChangeOrdersController::class)->group(function () {
+        Route::get('', 'index')->middleware('module:VAL_CHANGES,view');
+        Route::post('', 'store')->middleware('module:VAL_CHANGES,add_new');
+        Route::get('templates', 'templates')->middleware('module:VAL_CHANGES,edit');
+        Route::get('{cid}', 'show')->middleware('module:VAL_CHANGES,view');
+        Route::get('{cid}/export', 'export')->middleware(['module:VAL_CHANGES,download', 'throttle:export']);
+        Route::get('{cid}/apu/{itemId}', 'apu')->middleware('module:VAL_CHANGES,view');
+        Route::put('{cid}', 'update')->middleware('module:VAL_CHANGES,edit');
+        Route::put('{cid}/items', 'items')->middleware('module:VAL_CHANGES,edit');
+        Route::post('{cid}/extras', 'storeExtra')->middleware('module:VAL_CHANGES,edit');
+        Route::put('{cid}/extras/{itemId}', 'updateExtra')->middleware('module:VAL_CHANGES,edit');
+        Route::delete('{cid}/extras/{itemId}', 'destroyExtra')->middleware('module:VAL_CHANGES,edit');
+        Route::post('{cid}/submit', 'submit')->middleware('module:VAL_CHANGES,edit');
+        Route::post('{cid}/return', 'returnToDraft')->middleware('module:VAL_CHANGES,view');
+        Route::post('{cid}/approve', 'approve')->middleware('module:VAL_CHANGES,approve');
+        Route::delete('{cid}', 'destroy')->middleware('module:VAL_CHANGES,delete');
     });
 
     // --- Base de precios ----------------------------------------------------------------------

@@ -43,7 +43,7 @@ class ProjectsController extends CrudController
     protected function query(Request $request): Builder
     {
         return $this->access->query()->select('projects.*')
-            ->selectSub(DB::table('budget_items')->whereColumn('project_id', 'projects.id')->where('row_type', 'ITEM')->selectRaw('count(*)'), 'items_count');
+            ->selectSub(DB::table('budget_items')->whereColumn('project_id', 'projects.id')->where('row_type', 'ITEM')->where('origin', '<>', 'EXTRA')->selectRaw('count(*)'), 'items_count');
     }
 
     protected function rules(Request $request, ?Model $record): array

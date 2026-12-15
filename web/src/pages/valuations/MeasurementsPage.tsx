@@ -9,7 +9,7 @@ import { useMeasurements, useRefreshValuations } from '@/lib/valuations';
 import { useCan, useSession } from '@/store/session';
 import { ValHeader } from './ValShell';
 
-/** Mediciones de una obra: cómputos por partida, su aprobación y el resumen contra lo presupuestado. */
+/** Mediciones de una obra: cómputos por partida, su aprobación y el resumen contra lo contratado. */
 export function MeasurementsPage() {
   const { id = '' } = useParams();
   const can = useCan();
@@ -133,7 +133,7 @@ function Summary({ rows, onPick }: { rows: MeasurementSummaryRow[]; onPick: (r: 
       <Table.ScrollContainer minWidth={860}>
         <Table striped highlightOnHover fz="sm">
           <Table.Thead><Table.Tr>
-            <Table.Th w={50}>Nº</Table.Th><Table.Th>Partida</Table.Th><Table.Th>Und.</Table.Th><Table.Th className="num">Presupuestado</Table.Th><Table.Th className="num">Medido (aprobado)</Table.Th>
+            <Table.Th w={50}>Nº</Table.Th><Table.Th>Partida</Table.Th><Table.Th>Und.</Table.Th><Table.Th className="num">Contratado</Table.Th><Table.Th className="num">Medido (aprobado)</Table.Th>
             <Table.Th className="num">% medido</Table.Th><Table.Th className="num">Por aprobar</Table.Th><Table.Th className="num">Valuado</Table.Th>
           </Table.Tr></Table.Thead>
           <Table.Tbody>
@@ -203,7 +203,7 @@ function MeasurementModal({ row, items, projectId, defaultItem, onClose, onDone 
       <Stack>
         <Select label="Partida" required searchable value={f.budget_item_id} onChange={(x) => setF({ ...f, budget_item_id: x })}
           data={items.map((r) => ({ value: r.id, label: `${r.number} · ${r.description.slice(0, 90)}` }))} comboboxProps={{ withinPortal: true }} />
-        {it && <Text size="xs" c="dimmed">Presupuestado {num(it.budget, 2)} {it.unit_code} · medido y aprobado {num(it.approved, 2)} · por aprobar {num(it.draft, 2)}</Text>}
+        {it && <Text size="xs" c="dimmed">Contratado {num(it.budget, 2)} {it.unit_code} · medido y aprobado {num(it.approved, 2)} · por aprobar {num(it.draft, 2)}</Text>}
         <Group grow>
           <TextInput type="date" label="Fecha" required value={f.measured_on} onChange={(e) => setF({ ...f, measured_on: e.currentTarget.value })} />
           <TextInput label="Descripción" placeholder="Eje, nivel, ambiente…" maxLength={300} value={f.description} onChange={(e) => setF({ ...f, description: e.currentTarget.value })} />

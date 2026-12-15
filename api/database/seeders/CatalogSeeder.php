@@ -36,6 +36,7 @@ class CatalogSeeder extends Seeder
             ['VAL_VALUATIONS', 'VALUATIONS', 'Valuaciones', 'file-invoice', '/valuaciones/listado', 'company', ['access', 'view', 'view_all', 'add_new', 'edit', 'delete', 'approve', 'configure', 'download'], 41],
             ['VAL_ADVANCES', 'VALUATIONS', 'Anticipos', 'cash', '/valuaciones/anticipos', 'company', ['access', 'view', 'view_all', 'add_new', 'edit', 'delete'], 42],
             ['VAL_DEDUCTIONS', 'VALUATIONS', 'Retenciones', 'receipt-tax', '/valuaciones/retenciones', 'company', ['access', 'view', 'view_all', 'edit'], 43],
+            ['VAL_CHANGES', 'VALUATIONS', 'Modificaciones', 'arrows-diff', '/valuaciones/modificaciones', 'company', ['access', 'view', 'view_all', 'add_new', 'edit', 'delete', 'approve', 'download'], 44],
             ['ESCALATION', null, 'Reconsideraciones', 'trending-up', '/reconsideraciones', 'company', ['access', 'view'], 50, 'Disponible en la fase 9.'],
             ['CLOSING', null, 'Cierre de obra', 'flag', '/cierre', 'company', ['access', 'view'], 60, 'Disponible en la fase 10.'],
 

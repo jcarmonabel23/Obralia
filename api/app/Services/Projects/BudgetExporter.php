@@ -34,7 +34,7 @@ final class BudgetExporter
     /** @return list<array{item: BudgetItem, number: int, apu: array}> */
     private function apus(Project $p, ?string $itemId): array
     {
-        $items = BudgetItem::where('project_id', $p->id)->where('row_type', 'ITEM')->orderBy('position')->get();
+        $items = BudgetItem::where('project_id', $p->id)->original()->where('row_type', 'ITEM')->orderBy('position')->get();
         $lines = $this->budget->linesByItem($p, $itemId ? [$itemId] : null);
         $out = [];
         foreach ($items as $i => $it) {

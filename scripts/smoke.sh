@@ -134,6 +134,17 @@ check "carátula en PDF" "$(req GET "/valuations/$PRJ/$V2/export?doc=cover&forma
 check "detalle en Excel" "$(req GET "/valuations/$PRJ/$V2/export?doc=detail&format=xlsx" "$TP" "" "$AV")" 200
 check "presupuestista no aprueba valuaciones" "$(req POST "/valuations/$PRJ/$V2/approve" "$TP" "" "$AV")" 403
 check "curva S con avance real" "$(req GET "/schedule/$PRJ/cashflow" "$TP" "" "$AV" >/dev/null; body | jq -r '.data.actual != null')" true
+echo "== Aumentos, disminuciones y obras extras"
+check "actas de VIV-001" "$(req GET "/change-orders/$PRJ" "$TP" "" "$AV")" 200
+check "acta 1 aprobada" "$(body | jq -r '.data.orders[0].status')" APPROVED
+check "contrato modificado > original" "$(body | jq -r '(.data.contract.subtotal|tonumber) > (.data.contract.original|tonumber)')" true
+C1=$(body | jq -r '.data.orders[0].id')
+check "acta con dos obras extras" "$(req GET "/change-orders/$PRJ/$C1" "$TP" "" "$AV" >/dev/null; body | jq -r '[.data.rows[]|select(.own_extra)]|length')" 2
+check "acta en PDF" "$(req GET "/change-orders/$PRJ/$C1/export?format=pdf" "$TP" "" "$AV")" 200
+check "valuación muestra obras extras" "$(req GET "/valuations/$PRJ/$V2" "$TP" "" "$AV" >/dev/null; body | jq -r '[.data.rows[]|select(.origin=="EXTRA")]|length')" 2
+check "presupuesto original intacto" "$(req GET "/projects/$PRJ/budget" "$TP" "" "$AV" >/dev/null; body | jq -r .data.itemsCount)" 8
+check "acta aprobada no se modifica" "$(req PUT "/change-orders/$PRJ/$C1" "$TP" '{"title":"X"}' "$AV")" 409
+check "residente no ve actas de otra empresa" "$(req GET "/change-orders/$PRJ" "$TR")" 404
 check "residente: mediciones solo de su obra" "$(req GET '/project-picker?module=PRJ_MEASUREMENTS' "$TR" >/dev/null; body | jq -r '[.data[].code]|join(",")')" LAG-001
 check "residente no crea valuaciones" "$(req POST "/valuations/$(body | jq -r '.data[0].id')" "$TR" '{}')" 403
 check "presupuestista no protege" "$(req POST "/projects/$CP/budget/protect" "$TP" "" "$AV")" 403

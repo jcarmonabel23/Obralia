@@ -10,7 +10,7 @@
   <tbody>
   @forelse($groups as $itemId => $ms)
     @php $it = $summary[$itemId]; @endphp
-    <tr class="chapter"><td>{{ $it['number'] }}</td><td colspan="8">{{ \Illuminate\Support\Str::limit($it['description'], 140) }} ({{ $it['unit_code'] }}) · presupuestado {{ $n($it['budget']) }}</td></tr>
+    <tr class="chapter"><td>{{ $it['number'] }}</td><td colspan="8">{{ \Illuminate\Support\Str::limit($it['description'], 140) }} ({{ $it['unit_code'] }}) · contratado {{ $n($it['budget']) }}</td></tr>
     @foreach($ms as $m)
       <tr><td></td><td>{{ $date($m['measured_on']) }}</td><td>{{ $m['description'] }}</td><td class="r">{{ $n($m['length']) }}</td><td class="r">{{ $n($m['width']) }}</td>
         <td class="r">{{ $n($m['height']) }}</td><td class="r">{{ $n($m['times']) }}</td><td class="r">{{ $n($m['quantity']) }}</td>

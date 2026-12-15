@@ -40,7 +40,8 @@ export function ValuationsPage() {
 
       <Paper withBorder radius="md" p="sm" mb="md">
         <SimpleGrid cols={{ base: 2, sm: 4 }}>
-          <Stat label="Contrato sin IVA" value={money(d.contract.subtotal, cur)} hint={`Con IVA: ${money(d.contract.total, cur)}`} />
+          <Stat label="Contrato sin IVA" value={money(d.contract.subtotal, cur)}
+            hint={Number(d.contract.changes) ? `Original ${money(d.contract.original, cur)} · modificaciones ${money(d.contract.changes, cur)}` : `Con IVA: ${money(d.contract.total, cur)}`} />
           <Stat label="Valuado (aprobado)" value={money(d.contract.valued, cur)} hint={`${num(d.contract.valuedPct, 2)} % del contrato`} />
           <Stat label="Por valuar" value={money(d.contract.remaining, cur)} />
           <Stat label={`Anticipo (${num(d.advance.pct, 2)} %)`} value={`${money(d.advance.balance, cur)} por amortizar`}

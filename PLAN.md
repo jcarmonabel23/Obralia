@@ -9,7 +9,7 @@ independiente**: no comparte código, dependencias ni servicios con FabriHub ni 
 - **Multiempresa** desde el inicio: cada usuario elige la constructora con la que trabaja y sus permisos dependen de ella.
 - Rama de desarrollo: `dev` → `qa` → `main`.
 
-> **Estado (14/12/2026):** fases 0 a 7 terminadas (la 5, migración de datos de otro sistema, se retiró). Ver la tabla de la sección 8.
+> **Estado (14/12/2026):** fases 0 a 8 terminadas (la 5, migración de datos de otro sistema, se retiró). Ver la tabla de la sección 8.
 
 ---
 
@@ -170,8 +170,8 @@ por prefijo y con `*` para "contiene".
 | **5. Migración de datos** | Importar bases y obras de otro sistema | Retirada (14/12/2026): las bases y las obras se cargan en Obralia |
 | **6. Cronograma** | Gantt con dependencias y %, línea base, desembolsos, curva S, histograma | ✅ Terminada (ruta crítica, calendario y feriados, PDF y Excel) |
 | **7. Mediciones y valuaciones** | Mediciones, valuaciones, anticipo y amortización, deducciones, IVA, carátula, tasa congelada, flujo de aprobación | ✅ Terminada (carátula y detalle en PDF/Excel, curva S real) |
-| **8. Aumentos, disminuciones y obras extras** | Actas de cambio y partidas extra | Siguiente |
-| **9. Reconsideraciones** | Fórmula polinómica por índices, por insumos y por diferencial cambiario | Pendiente |
+| **8. Aumentos, disminuciones y obras extras** | Actas de cambio y partidas extra | ✅ Terminada (actas con aumentos, disminuciones y obras extras con análisis o precio convenido; PDF y Excel) |
+| **9. Reconsideraciones** | Fórmula polinómica por índices, por insumos y por diferencial cambiario | Siguiente |
 | **10. Cierre de obra** | Cuadro de cierre, valuación final, acta | Pendiente |
 | **11. Tablero, alertas y reportes** | KPIs, alertas, catálogo de reportes | Pendiente |
 | **12. Producción** | Endurecimiento, `DEPLOY.md`, HTTPS, restauración de respaldos probada | Pendiente |
@@ -213,3 +213,9 @@ por prefijo y con `*` para "contiene".
     final amortiza todo el saldo. El IVA va sobre el neto (o sobre la utilidad si la obra lo aplica así) y cada
     retención sobre su base (monto valuado, neto o IVA). La tasa se congela al aprobar; reabrir la suelta y solo se
     reabre la última valuación.
+17. **Modificaciones de obra (fase 8):** el presupuesto protegido es el contrato original y no se toca. Los aumentos,
+    disminuciones y obras extras van en actas (borrador → enviada → aprobada, aprueba otra persona, una abierta por obra).
+    Cantidad contratada = original + variaciones aprobadas; valuaciones y mediciones usan esa cantidad. Las obras extras
+    son partidas nuevas (con el análisis de la base de precios de la obra o a precio convenido), numeradas E1, E2… Una
+    disminución no puede dejar una partida por debajo de lo ya valuado. Un acta aprobada no se reabre: se corrige con
+    otra. El cronograma y la curva S programada siguen el presupuesto original; las copias de obra no llevan extras.

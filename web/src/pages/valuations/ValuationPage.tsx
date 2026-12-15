@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import {
   ActionIcon, Alert, Badge, Button, Checkbox, Divider, Grid, Group, List, Loader, Menu, Modal, NumberInput, Paper, SegmentedControl, Select, Stack, Table, Text, Textarea,
   TextInput, Title, Tooltip,
@@ -22,6 +23,7 @@ export function ValuationPage() {
   const me = useSession((s) => s.session?.user.id);
   const q = useValuation(id, vid);
   const refresh = useRefreshValuations(id);
+  const qc = useQueryClient();
   const [edits, setEdits] = useState<Record<string, number | string>>({});
   const [filter, setFilter] = useState('all');
   const [search, setSearch] = useState('');
@@ -61,7 +63,8 @@ export function ValuationPage() {
     } finally { setBusy(null); }
   };
   const saveQuantities = () => run('save', async () => {
-    await put(`/valuations/${id}/${vid}/items`, { lines: Object.entries(edits).map(([k, x]) => ({ budget_item_id: k, quantity: x === '' ? 0 : Number(x) })) });
+    // La respuesta ya trae la valuación recalculada: se muestra de inmediato, sin esperar a la recarga.
+    qc.setQueryData(['valuations', id, 'one', vid], await put(`/valuations/${id}/${vid}/items`, { lines: Object.entries(edits).map(([k, x]) => ({ budget_item_id: k, quantity: x === '' ? 0 : Number(x) })) }));
     setEdits({});
   }, 'Cantidades guardadas.');
   const save = async (doc: string, format: string) => {
@@ -126,7 +129,7 @@ export function ValuationPage() {
       )}
       {d.summary.over > 0 && !problem && (
         <Alert color="red" mb="sm" icon={<IconAlertTriangle size={16} />}>
-          {d.summary.over} partida(s) pasan de lo presupuestado (en rojo). Así no se puede enviar: la diferencia requiere un aumento de obra.
+          {d.summary.over} partida(s) pasan de lo contratado (en rojo). Así no se puede enviar: la diferencia requiere un aumento de obra.
         </Alert>
       )}
 
@@ -150,7 +153,7 @@ export function ValuationPage() {
             <Table.ScrollContainer minWidth={920}>
               <Table fz="xs" striped>
                 <Table.Thead><Table.Tr>
-                  <Table.Th w={44}>Nº</Table.Th><Table.Th miw={220}>Partida</Table.Th><Table.Th className="num">Precio</Table.Th><Table.Th className="num">Presup.</Table.Th>
+                  <Table.Th w={44}>Nº</Table.Th><Table.Th miw={220}>Partida</Table.Th><Table.Th className="num">Precio</Table.Th><Table.Th className="num">Contrato</Table.Th>
                   <Table.Th className="num">Anterior</Table.Th><Table.Th className="num" w={150}>Esta valuación</Table.Th><Table.Th className="num">Acumulado</Table.Th>
                   <Table.Th className="num">%</Table.Th><Table.Th className="num">Monto</Table.Th>
                 </Table.Tr></Table.Thead>
@@ -169,7 +172,7 @@ export function ValuationPage() {
               </Table>
             </Table.ScrollContainer>
           </Paper>
-          <Text size="xs" c="dimmed" mt="xs">Precios del presupuesto protegido, sin IVA. «Anterior» = lo aprobado en valuaciones anteriores.</Text>
+          <Text size="xs" c="dimmed" mt="xs">Precios del contrato (presupuesto protegido y obras extras aprobadas), sin IVA. «Contrato» incluye aumentos y disminuciones aprobados. «Anterior» = lo aprobado en valuaciones anteriores.</Text>
         </Grid.Col>
         <Grid.Col span={{ base: 12, xl: 4 }}>
           <Cover d={d} cur={cur} />

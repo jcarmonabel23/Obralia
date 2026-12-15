@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { get } from '@/api/client';
-import type { AdvanceRow, AdvanceStatus, Deduction, DeductionBase, MeasurementRow, MeasurementSummaryRow, PickerProject, ValProject, ValuationDetail, ValuationStatus, ValuationsOverview } from '@/api/types';
+import type { AdvanceRow, AdvanceStatus, ChangeOrderDetail, ChangeOrdersOverview, Deduction, DeductionBase, MeasurementRow, MeasurementSummaryRow, PickerProject, ValProject, ValuationDetail, ValuationStatus, ValuationsOverview } from '@/api/types';
 
 type Answer<T> = { project: ValProject; data: T };
 type Page<T> = { data: T[]; meta: { total: number; page: number; perPage: number; lastPage: number } };
@@ -18,7 +18,11 @@ export const useDeductions = (pid: string) =>
 export const useMeasurements = (pid: string) =>
   useQuery({ queryKey: ['valuations', pid, 'measurements'], queryFn: () => get<Answer<{ summary: MeasurementSummaryRow[]; rows: MeasurementRow[] }>>(`/measurements/${pid}`) });
 
-/** Mediciones, anticipos y valuaciones se afectan entre sí: se refresca todo lo de la obra. */
+export const useChangeOrders = (pid: string) => useQuery({ queryKey: ['valuations', pid, 'changes'], queryFn: () => get<Answer<ChangeOrdersOverview>>(`/change-orders/${pid}`) });
+export const useChangeOrder = (pid: string, cid: string) =>
+  useQuery({ queryKey: ['valuations', pid, 'change', cid], queryFn: () => get<Answer<ChangeOrderDetail>>(`/change-orders/${pid}/${cid}`) });
+
+/** Mediciones, anticipos, actas y valuaciones se afectan entre sí: se refresca todo lo de la obra. */
 export function useRefreshValuations(pid: string) {
   const qc = useQueryClient();
   return () => Promise.all([qc.invalidateQueries({ queryKey: ['valuations', pid] }), qc.invalidateQueries({ queryKey: ['schedule', pid] })]);
@@ -41,11 +45,12 @@ export const DEDUCTION_PRESETS: Deduction[] = [
   { name: 'Timbre fiscal (1 × 1000)', base: 'NET', pct: '0.1' },
 ];
 
-/** Pantallas por obra de la fase 7, en el orden del selector. */
+/** Pantallas por obra de valuaciones, en el orden del selector. */
 export const VAL_VIEWS = [
   { module: 'VAL_VALUATIONS', route: '/valuaciones/listado', label: 'Valuaciones' },
   { module: 'PRJ_MEASUREMENTS', route: '/obras/mediciones', label: 'Mediciones' },
   { module: 'VAL_ADVANCES', route: '/valuaciones/anticipos', label: 'Anticipos' },
   { module: 'VAL_DEDUCTIONS', route: '/valuaciones/retenciones', label: 'Retenciones' },
+  { module: 'VAL_CHANGES', route: '/valuaciones/modificaciones', label: 'Modificaciones' },
 ] as const;
 export type ValView = (typeof VAL_VIEWS)[number]['module'];

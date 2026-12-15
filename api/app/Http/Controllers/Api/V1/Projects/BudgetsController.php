@@ -112,7 +112,7 @@ class BudgetsController extends Controller
         return response()->json([
             'project' => $p,
             'data' => $it->toArray() + [
-                'number' => (string) BudgetItem::where('project_id', $p->id)->where('row_type', 'ITEM')->where('position', '<=', $it->position)->count(),
+                'number' => (string) BudgetItem::where('project_id', $p->id)->original()->where('row_type', 'ITEM')->where('position', '<=', $it->position)->count(),
                 'lines' => $lines->map(fn ($l) => [
                     'project_input_id' => $l->project_input_id, 'quantity' => $l->quantity, 'waste_pct' => $l->waste_pct, 'depreciation' => $l->depreciation,
                     'input' => $l->input->only(['id', 'input_type', 'code', 'description', 'unit_code', 'price', 'currency_code', 'waste_pct', 'depreciation']),

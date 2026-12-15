@@ -34,7 +34,7 @@ final class ScheduleService
      */
     public function compute(Project $p): array
     {
-        $rows = BudgetItem::where('project_id', $p->id)->orderBy('position')->get();
+        $rows = BudgetItem::where('project_id', $p->id)->original()->orderBy('position')->get();
         $own = ScheduleTask::where('project_id', $p->id)->get()->keyBy('budget_item_id');
         $deps = ScheduleDependency::where('project_id', $p->id)->get();
         $start = ($p->start_date ?? $p->budget_date)->toDateString();
@@ -178,7 +178,7 @@ final class ScheduleService
     public function saveTask(Project $project, string $itemId, array $d): void
     {
         $this->mutate($project, function (Project $p) use ($itemId, $d) {
-            $items = BudgetItem::where('project_id', $p->id)->where('row_type', 'ITEM')->pluck('id')->flip();
+            $items = BudgetItem::where('project_id', $p->id)->original()->where('row_type', 'ITEM')->pluck('id')->flip();
             if (! isset($items[$itemId])) {
                 throw ApiException::notFound('La partida ya no existe en el presupuesto.');
             }
@@ -214,7 +214,7 @@ final class ScheduleService
             ScheduleDependency::where('project_id', $p->id)->delete();
             $prev = null;
             $n = 0;
-            foreach (BudgetItem::where('project_id', $p->id)->orderBy('position')->get(['id', 'row_type']) as $r) {
+            foreach (BudgetItem::where('project_id', $p->id)->original()->orderBy('position')->get(['id', 'row_type']) as $r) {
                 if (! $r->isItem()) {
                     $prev = $scope === 'CHAPTER' ? null : $prev;
 

@@ -16,6 +16,7 @@ const HELP: Record<ValView, string> = {
   PRJ_MEASUREMENTS: 'Elija una obra para cargar o aprobar sus mediciones.',
   VAL_ADVANCES: 'Elija una obra para registrar su anticipo y ver cuánto falta por amortizar.',
   VAL_DEDUCTIONS: 'Elija una obra para definir las retenciones de su carátula.',
+  VAL_CHANGES: 'Elija una obra para tramitar aumentos, disminuciones y obras extras. Su presupuesto debe estar protegido.',
 };
 
 const columns: Column<PickerProject>[] = [
@@ -44,7 +45,7 @@ export function ValProjectsPage({ module }: { module: ValView }) {
   );
 }
 
-/** Encabezado común: obra y cambio entre valuaciones, mediciones, anticipos y retenciones. */
+/** Encabezado común: obra y cambio entre valuaciones, mediciones, anticipos, retenciones y modificaciones. */
 export function ValHeader({ project: p, current, actions, back }: { project: ValProject; current: ValView; actions?: React.ReactNode; back?: { label: string; to: string } }) {
   const nav = useNavigate();
   const can = useCan();

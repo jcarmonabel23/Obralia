@@ -3,7 +3,6 @@
 namespace App\Services\Valuations;
 
 use App\Exceptions\ApiException;
-use App\Models\BudgetItem;
 use App\Models\Measurement;
 use App\Models\Project;
 use App\Models\Valuation;
@@ -22,14 +21,14 @@ final class MeasurementService
 {
     private const DIMS = ['length', 'width', 'height'];
 
-    public function __construct(private ValuationService $valuations) {}
+    public function __construct(private ValuationService $valuations, private ContractService $contracts) {}
 
     private function ctx(): RequestContext
     {
         return app(RequestContext::class);
     }
 
-    /** Partidas del presupuesto con lo medido (aprobado y por aprobar) y lo valuado. */
+    /** Partidas del contrato vigente con lo medido (aprobado y por aprobar) y lo valuado. */
     public function summary(Project $p): array
     {
         $measured = DB::table('measurements')->where('project_id', $p->id)->groupBy('budget_item_id')
@@ -40,20 +39,18 @@ final class MeasurementService
             ->where('v.project_id', $p->id)->where('v.status', 'APPROVED')->groupBy('i.budget_item_id')
             ->selectRaw('i.budget_item_id, sum(i.quantity)::text as q')->pluck('q', 'budget_item_id');
         $rows = [];
-        $chap = $num = 0;
-        foreach (BudgetItem::where('project_id', $p->id)->orderBy('position')->get() as $r) {
-            if (! $r->isItem()) {
-                $rows[] = ['id' => $r->id, 'row_type' => 'CHAPTER', 'number' => (string) ++$chap, 'description' => $r->description];
+        foreach ($this->contracts->rows($p) as $r) {
+            if ($r['row_type'] === 'CHAPTER') {
+                $rows[] = $r;
 
                 continue;
             }
-            $num++;
-            $m = $measured[$r->id] ?? null;
-            $budget = BigDecimal::of($r->quantity);
+            $m = $measured[$r['id']] ?? null;
+            $budget = BigDecimal::of($r['quantity']);
             $rows[] = [
-                'id' => $r->id, 'row_type' => 'ITEM', 'number' => $r->alt_number ?: (string) $num, 'code' => $r->code, 'description' => $r->description,
-                'unit_code' => $r->unit_code, 'budget' => $r->quantity, 'approved' => $m->approved ?? '0', 'draft' => $m->draft ?? '0',
-                'count' => (int) ($m->n ?? 0), 'valued' => $valued[$r->id] ?? '0',
+                'id' => $r['id'], 'row_type' => 'ITEM', 'origin' => $r['origin'], 'number' => $r['number'], 'code' => $r['code'], 'description' => $r['description'],
+                'unit_code' => $r['unit_code'], 'budget' => $r['quantity'], 'approved' => $m->approved ?? '0', 'draft' => $m->draft ?? '0',
+                'count' => (int) ($m->n ?? 0), 'valued' => $valued[$r['id']] ?? '0',
                 'pct' => $budget->isZero() ? null : (string) BigDecimal::of($m->approved ?? 0)->multipliedBy(100)->dividedBy($budget, 2, RoundingMode::HALF_UP),
             ];
         }
@@ -93,8 +90,8 @@ final class MeasurementService
                 }
             }
             $itemId = $d['budget_item_id'] ?? $m?->budget_item_id;
-            if (! BudgetItem::where('project_id', $p->id)->where('row_type', 'ITEM')->whereKey($itemId)->exists()) {
-                throw ApiException::unprocessable('ITEM', 'Elija una partida de la obra.');
+            if (! $this->contracts->quantities($p)->has($itemId)) {
+                throw ApiException::unprocessable('ITEM', 'Elija una partida del contrato de la obra.');
             }
             $dims = array_filter(array_map(fn ($k) => $d[$k] ?? null, array_combine(self::DIMS, self::DIMS)), fn ($v) => $v !== null && $v !== '');
             $times = BigDecimal::of($d['times'] ?? 1);

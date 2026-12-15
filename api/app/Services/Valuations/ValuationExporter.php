@@ -2,18 +2,19 @@
 
 namespace App\Services\Valuations;
 
+use App\Models\ChangeOrder;
 use App\Models\Project;
 use App\Models\Signature;
 use App\Models\Valuation;
 use App\Support\Export\WritesDocuments;
 use Symfony\Component\HttpFoundation\Response;
 
-/** Carátula y detalle de una valuación, y mediciones de la obra, en PDF y Excel. */
+/** Carátula y detalle de una valuación, mediciones y actas de modificación de la obra, en PDF y Excel. */
 final class ValuationExporter
 {
     use WritesDocuments;
 
-    public function __construct(private ValuationService $valuations, private MeasurementService $measurements) {}
+    public function __construct(private ValuationService $valuations, private MeasurementService $measurements, private ChangeOrderService $orders) {}
 
     private function file(Project $p, string $what, string $format): string
     {
@@ -47,7 +48,7 @@ final class ValuationExporter
             .($v->status === 'APPROVED' ? '' : ' · NO APROBADA')]);
         $this->row([]);
         $this->widths([8, 14, 60, 8, 14, 14, 14, 14, 14, 14, 9, 16, 16]);
-        $this->row(['Nº', 'Código', 'Descripción', 'Unidad', 'Precio unitario', 'Presupuestado', 'Anterior', 'Esta valuación', 'Acumulado', 'Por ejecutar', '% ejecutado', 'Monto esta valuación', 'Monto acumulado'], 'head');
+        $this->row(['Nº', 'Código', 'Descripción', 'Unidad', 'Precio unitario', 'Contratado', 'Anterior', 'Esta valuación', 'Acumulado', 'Por ejecutar', '% ejecutado', 'Monto esta valuación', 'Monto acumulado'], 'head');
         $f = fn ($x) => $x === null ? null : (float) $x;
         foreach ($d['rows'] as $r) {
             if ($r['row_type'] === 'CHAPTER') {
@@ -61,6 +62,49 @@ final class ValuationExporter
         $this->row([]);
         foreach ($this->coverLines($d) as [$label, $value]) {
             $this->row(['', '', $label, '', '', '', '', '', '', '', '', $f($value)], $label === 'Total a pagar' ? 'bold' : 'normal');
+        }
+
+        return $this->xlsxResponse($path, $name);
+    }
+
+    public function changeOrder(Project $p, ChangeOrder $c, string $format): Response
+    {
+        $d = $this->orders->detail($p, $c);
+        $name = $this->file($p, 'acta-modificacion-'.$c->number, $format);
+        if ($format === 'pdf') {
+            return $this->pdfResponse('exports.change-order', $this->common($p) + ['title' => 'Acta de modificación de obra', 'd' => $d, 'docDate' => $c->order_date], $name, 'landscape');
+        }
+        $path = $this->openXlsx();
+        $o = $d['order'];
+        $s = $d['summary'];
+        $this->row([$p->company->legal_name ?? $p->company->name], 'title');
+        $this->row(["Obra {$p->code}: {$p->name}"], 'bold');
+        $this->row([$o['name'].' · '.$o['title'].' · '.$c->order_date->format('d/m/Y').' · '.($p->currency_code === 'USD' ? 'US$' : 'Bs.')
+            .($c->status === 'APPROVED' ? '' : ' · NO APROBADA')]);
+        if ($o['reason']) {
+            $this->row(['Justificación: '.$o['reason']]);
+        }
+        $this->row([]);
+        $this->widths([8, 14, 60, 8, 14, 14, 14, 14, 14, 16]);
+        $this->row(['Nº', 'Código', 'Descripción', 'Unidad', 'Precio unitario', 'Contratado', 'Variación', 'Nueva cantidad', 'Valuado', 'Monto'], 'head');
+        $f = fn ($x) => $x === null ? null : (float) $x;
+        $lines = collect($d['rows'])->where('row_type', 'ITEM')->filter(fn ($r) => (float) $r['change'] != 0);
+        foreach (['INCREASE' => 'Aumentos', 'DECREASE' => 'Disminuciones', 'EXTRA' => 'Obras extras'] as $kind => $label) {
+            $rows = $lines->where('kind', $kind);
+            if ($rows->isEmpty()) {
+                continue;
+            }
+            $this->row(['', '', mb_strtoupper($label)], 'bold');
+            foreach ($rows as $r) {
+                $this->row([$r['number'], $r['code'] ?? '', $r['description'], $r['unit_code'] ?? '', $f($r['unit_price']), $kind === 'EXTRA' ? null : $f($r['contracted']),
+                    $f($r['change']), $f($r['after']), $f($r['valued']), $f($r['amount'])]);
+            }
+        }
+        $this->row([]);
+        foreach ([['Contrato original', $s['original']], ['Modificaciones aprobadas anteriores', $s['previousChanges']], ['Contrato antes de esta acta', $s['before']],
+            ['Aumentos', $s['increases']], ['Disminuciones', $s['decreases']], ['Obras extras', $s['extras']], ['Variación de esta acta', $s['net']],
+            ['Contrato modificado', $s['after']]] as [$label, $value]) {
+            $this->row(['', '', $label, '', '', '', '', '', '', $f($value)], $label === 'Contrato modificado' ? 'bold' : 'normal');
         }
 
         return $this->xlsxResponse($path, $name);

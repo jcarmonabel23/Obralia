@@ -21,6 +21,7 @@ use App\Services\Projects\BudgetService;
 use App\Services\Projects\ProjectService;
 use App\Services\Rates\RateService;
 use App\Services\Schedule\ScheduleService;
+use App\Services\Valuations\ChangeOrderService;
 use App\Services\Valuations\MeasurementService;
 use App\Services\Valuations\ValuationService;
 use App\Models\Advance;
@@ -69,7 +70,7 @@ class DemoSeeder extends Seeder
             'PROJECTS' => ['PRJ_PROJECTS', 'PRJ_BUDGETS'],
             'SCHEDULE' => ['SCH_GANTT', 'SCH_CASHFLOW', 'SCH_RESOURCES'],
             'MEASURE' => ['PRJ_MEASUREMENTS'],
-            'VAL' => ['VAL_VALUATIONS'],
+            'VAL' => ['VAL_VALUATIONS', 'VAL_CHANGES'],
             'VAL_TERMS' => ['VAL_ADVANCES', 'VAL_DEDUCTIONS'],
         ];
 
@@ -160,6 +161,7 @@ class DemoSeeder extends Seeder
         // VIV-001 arrancó hace seis semanas: tiene mediciones, una valuación aprobada y otra en borrador.
         $this->schedule($companies['AVILA'], 'VIV-001', '50', now()->subWeeks(6)->startOfWeek()->toDateString());
         $this->valuations($companies['AVILA'], 'VIV-001');
+        $this->changeOrders($companies['AVILA'], 'VIV-001');
         $this->residentMeasurement($companies['LAGO'], 'LAG-001');
         $this->schedule($companies['LAGO'], 'LAG-001', '100');
         $this->project($companies['ORINOCO'], 'GENERAL', ['code' => 'ORI-001', 'name' => 'Caseta de vigilancia (demo)', 'city' => 'Ciudad Guayana', 'state' => 'Bolívar', 'duration_days' => 45], [
@@ -278,6 +280,34 @@ class DemoSeeder extends Seeder
             } catch (\App\Exceptions\ApiException $e) {
                 $this->command?->warn("Valuación demo de {$code} sin aprobar: {$e->getMessage()}");
             }
+        });
+    }
+
+    /** Acta de modificación Nº 1 aprobada: un aumento, una disminución y dos obras extras (una con análisis de la base). */
+    private function changeOrders(Company $company, string $code): void
+    {
+        DbContext::forCompany($company->id, function () use ($code) {
+            $p = Project::where('code', $code)->first();
+            if (! $p || ! $p->is_protected || \App\Models\ChangeOrder::where('project_id', $p->id)->exists()) {
+                return;
+            }
+            $items = BudgetItem::where('project_id', $p->id)->original()->where('row_type', 'ITEM')->orderBy('position')->get()->values();
+            $cs = app(ChangeOrderService::class);
+            $c = $this->as('presupuesto@obralia.local', function () use ($p, $items, $cs) {
+                $c = $cs->create($p, ['title' => 'Ajustes de losa y paredes (demo)', 'order_date' => now()->toDateString(),
+                    'reason' => 'Cambio de espesor de la losa de techo y supresión de la pared de arcilla del lindero, según instrucción de la inspección (demo).']);
+                $cs->setQuantities($p, $c, [['budget_item_id' => $items[4]->id, 'quantity' => '1.6'], ['budget_item_id' => $items[7]->id, 'quantity' => '-16']]);
+                if ($tpl = ItemTemplate::where('price_book_id', $p->price_book_id)->where('code', 'DEMOL-PARED')->first()) {
+                    $cs->addExtra($p, $c, ['template_id' => $tpl->id, 'quantity' => '12']);
+                }
+                $cs->addExtra($p, $c, ['description' => 'IMPERMEABILIZACIÓN DE LOSA DE TECHO CON MANTO ASFÁLTICO DE 3 MM (precio convenido, demo).',
+                    'unit_code' => 'M2', 'unit_price' => '14.50', 'quantity' => '60']);
+                $cs->submit($p, $c);
+
+                return $c;
+            });
+            $this->as('administracion@obralia.local', fn () => $cs->approve($p, $c));
+            $this->command?->info("Acta de modificación demo de {$code}: Nº 1 aprobada");
         });
     }
 

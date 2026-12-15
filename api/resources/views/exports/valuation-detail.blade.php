@@ -8,7 +8,7 @@
 <p><b>{{ $v['title'] }}</b> · período del {{ $v['period_start'] ? implode('/', array_reverse(explode('-', $v['period_start']))) : '' }} al {{ implode('/', array_reverse(explode('-', $v['period_end']))) }} · montos sin IVA en {{ $symbol }}@if($v['status'] !== 'APPROVED') · <b style="color:#b45309">{{ $v['status'] === 'SUBMITTED' ? 'pendiente de aprobación' : 'borrador' }}</b>@endif</p>
 <table class="grid">
   <thead><tr>
-    <th>Nº</th><th>Descripción</th><th>Und.</th><th class="r">Precio</th><th class="r">Presupuestado</th><th class="r">Anterior</th><th class="r">Esta valuación</th>
+    <th>Nº</th><th>Descripción</th><th>Und.</th><th class="r">Precio</th><th class="r">Contratado</th><th class="r">Anterior</th><th class="r">Esta valuación</th>
     <th class="r">Acumulado</th><th class="r">Por ejecutar</th><th class="r">%</th><th class="r">Monto</th><th class="r">Monto acumulado</th>
   </tr></thead>
   <tbody>

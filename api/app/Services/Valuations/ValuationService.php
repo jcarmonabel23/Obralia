@@ -20,7 +20,8 @@ use Illuminate\Support\Facades\DB;
 /**
  * Valuaciones de obra.
  *
- *   Monto valuado (bruto)  = Σ cantidad del período × precio unitario del presupuesto protegido
+ *   Monto valuado (bruto)  = Σ cantidad del período × precio unitario del presupuesto protegido (o de la obra extra)
+ *   Tope de cada partida   = cantidad contratada: la original más los aumentos y disminuciones aprobados
  *   Amortización           = bruto × % de anticipo, sin pasar del saldo por amortizar (la final amortiza todo el saldo)
  *   Neto                   = bruto − amortización
  *   IVA                    = neto × IVA %   (si la obra aplica el IVA a la utilidad: la utilidad valuada, en la proporción del neto)
@@ -35,7 +36,7 @@ final class ValuationService
 {
     public const DEDUCTION_BASES = ['GROSS' => 'monto valuado', 'NET' => 'neto', 'VAT' => 'IVA'];
 
-    public function __construct(private RateService $rates) {}
+    public function __construct(private RateService $rates, private ContractService $contracts) {}
 
     private function ctx(): RequestContext
     {
@@ -66,10 +67,12 @@ final class ValuationService
 
     private function contract(Project $p, BigDecimal $valued): array
     {
-        $sub = BigDecimal::of($p->subtotal);
+        $t = $this->contracts->totals($p);
+        $sub = BigDecimal::of($t['subtotal']);
 
         return [
-            'subtotal' => $p->subtotal, 'vatPct' => $p->vat_pct, 'total' => $p->total, 'protected' => $p->is_protected,
+            'original' => $t['original'], 'changes' => $t['changes'], 'orders' => $t['orders'],
+            'subtotal' => $t['subtotal'], 'vatPct' => $p->vat_pct, 'total' => $t['total'], 'protected' => $p->is_protected,
             'valued' => self::money($valued), 'valuedPct' => $sub->isZero() ? '0.00' : (string) $valued->multipliedBy(100)->dividedBy($sub, 2, RoundingMode::HALF_UP),
             'remaining' => self::money($sub->minus($valued)),
         ];
@@ -125,36 +128,36 @@ final class ValuationService
         $measured = Measurement::where('valuation_id', $v->id)->groupBy('budget_item_id')
             ->selectRaw('budget_item_id, sum(quantity)::text as q')->pluck('q', 'budget_item_id');
         $rows = [];
-        $chap = $num = 0;
         $over = 0;
-        foreach (BudgetItem::where('project_id', $p->id)->orderBy('position')->get() as $r) {
-            if (! $r->isItem()) {
-                $rows[] = ['id' => $r->id, 'row_type' => 'CHAPTER', 'number' => (string) ++$chap, 'description' => $r->description];
+        foreach ($this->contracts->rows($p) as $r) {
+            if ($r['row_type'] === 'CHAPTER') {
+                $rows[] = $r;
 
                 continue;
             }
-            $num++;
-            $line = $mine[$r->id] ?? null;
-            $before = BigDecimal::of($prev[$r->id]->q ?? 0);
+            $id = $r['id'];
+            $line = $mine[$id] ?? null;
+            $before = BigDecimal::of($prev[$id]->q ?? 0);
             $now = BigDecimal::of($line?->quantity ?? 0);
             $acc = $before->plus($now);
-            $budget = BigDecimal::of($r->quantity);
-            $price = $line?->unit_price ?? $r->unit_price;
+            $budget = BigDecimal::of($r['quantity']);
+            $price = $line?->unit_price ?? $r['unit_price'];
             $exceeds = $acc->isGreaterThan($budget);
             $over += $exceeds ? 1 : 0;
             $rows[] = [
-                'id' => $r->id, 'row_type' => 'ITEM', 'number' => $r->alt_number ?: (string) $num, 'code' => $r->code, 'description' => $r->description,
-                'unit_code' => $r->unit_code, 'unit_price' => $price, 'budget' => $r->quantity,
+                'id' => $id, 'row_type' => 'ITEM', 'origin' => $r['origin'], 'number' => $r['number'], 'code' => $r['code'], 'description' => $r['description'],
+                'unit_code' => $r['unit_code'], 'unit_price' => $price, 'budget' => $r['quantity'], 'original' => $r['original'], 'changes' => $r['changes'],
                 'previous' => (string) $before, 'quantity' => (string) $now, 'accumulated' => (string) $acc, 'remaining' => (string) $budget->minus($acc),
                 'pct' => $budget->isZero() ? null : (string) $acc->multipliedBy(100)->dividedBy($budget, 2, RoundingMode::HALF_UP),
-                'previousAmount' => self::money(BigDecimal::of($prev[$r->id]->a ?? 0)), 'amount' => $line?->amount ?? '0.0000',
-                'accumulatedAmount' => self::money(BigDecimal::of($prev[$r->id]->a ?? 0)->plus($line?->amount ?? 0)),
-                'measured' => $measured[$r->id] ?? null, 'exceeds' => $exceeds,
+                'previousAmount' => self::money(BigDecimal::of($prev[$id]->a ?? 0)), 'amount' => $line?->amount ?? '0.0000',
+                'accumulatedAmount' => self::money(BigDecimal::of($prev[$id]->a ?? 0)->plus($line?->amount ?? 0)),
+                'measured' => $measured[$id] ?? null, 'exceeds' => $exceeds,
             ];
         }
         $before = Valuation::where('project_id', $p->id)->where('status', 'APPROVED')->where('number', '<', $v->number);
         $prevGross = BigDecimal::of((clone $before)->sum('gross') ?: 0);
-        $sub = BigDecimal::of($p->subtotal);
+        $t = $this->contracts->totals($p);
+        $sub = BigDecimal::of($t['subtotal']);
         $acc = $prevGross->plus($v->gross);
 
         return [
@@ -162,7 +165,7 @@ final class ValuationService
             'rows' => $rows,
             'deductions' => $v->deductionLines()->get(['id', 'name', 'base', 'pct', 'amount'])->toArray(),
             'summary' => [
-                'contract' => $p->subtotal, 'previous' => self::money($prevGross), 'current' => $v->gross, 'accumulated' => self::money($acc),
+                'original' => $t['original'], 'changes' => $t['changes'], 'contract' => self::money($sub), 'previous' => self::money($prevGross), 'current' => $v->gross, 'accumulated' => self::money($acc),
                 'accumulatedPct' => $sub->isZero() ? '0.00' : (string) $acc->multipliedBy(100)->dividedBy($sub, 2, RoundingMode::HALF_UP),
                 'remaining' => self::money($sub->minus($acc)),
                 'advance' => $this->advanceAt($p, $v),
@@ -302,9 +305,9 @@ final class ValuationService
     {
         return $this->mutate($p, $v, ['DRAFT'], function (Project $p, Valuation $v) use ($lines) {
             $ids = array_column($lines, 'budget_item_id');
-            $items = BudgetItem::where('project_id', $p->id)->where('row_type', 'ITEM')->whereIn('id', $ids)->pluck('id')->flip();
+            $items = $this->contracts->quantities($p)->only($ids);
             if (count($items) !== count(array_unique($ids))) {
-                throw ApiException::unprocessable('ITEM', 'Alguna partida no pertenece a la obra.');
+                throw ApiException::unprocessable('ITEM', 'Alguna partida no pertenece al contrato de la obra.');
             }
             foreach ($lines as $l) {
                 $q = BigDecimal::of($l['quantity']);
@@ -409,21 +412,23 @@ final class ValuationService
             throw ApiException::unprocessable('EMPTY', 'La valuación no tiene cantidades.');
         }
         $prev = $this->previous($p, $v->number);
-        $items = BudgetItem::whereIn('id', $lines->pluck('budget_item_id'))->get()->keyBy('id');
+        $items = collect($this->contracts->rows($p))->where('row_type', 'ITEM')->keyBy('id');
         $over = $neg = [];
-        $n = BudgetItem::where('project_id', $p->id)->where('row_type', 'ITEM')->orderBy('position')->pluck('id')->flip();
         foreach ($lines as $l) {
-            $it = $items[$l->budget_item_id];
-            $acc = BigDecimal::of($prev[$it->id]->q ?? 0)->plus($l->quantity);
-            $label = ($it->alt_number ?: (string) ($n[$it->id] + 1)).' '.mb_strimwidth($it->description, 0, 60, '…');
-            if ($acc->isGreaterThan($it->quantity)) {
+            $it = $items[$l->budget_item_id] ?? null;
+            if (! $it) {
+                throw ApiException::unprocessable('ITEM', 'Alguna partida de la valuación ya no pertenece al contrato de la obra.');
+            }
+            $acc = BigDecimal::of($prev[$it['id']]->q ?? 0)->plus($l->quantity);
+            $label = $it['number'].' '.mb_strimwidth($it['description'], 0, 60, '…');
+            if ($acc->isGreaterThan($it['quantity'])) {
                 $over[] = $label;
             } elseif ($acc->isNegative()) {
                 $neg[] = $label;
             }
         }
         if ($over) {
-            throw ApiException::unprocessable('OVER_BUDGET', 'Lo valuado pasaría de lo presupuestado en '.count($over).' partida(s). La diferencia requiere un aumento de obra.', ['items' => $over]);
+            throw ApiException::unprocessable('OVER_BUDGET', 'Lo valuado pasaría de lo contratado en '.count($over).' partida(s). La diferencia requiere un aumento de obra.', ['items' => $over]);
         }
         if ($neg) {
             throw ApiException::unprocessable('NEGATIVE', 'Lo valuado quedaría negativo en '.count($neg).' partida(s).', ['items' => $neg]);

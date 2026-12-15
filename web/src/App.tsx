@@ -27,6 +27,8 @@ import { ValuationsPage } from '@/pages/valuations/ValuationsPage';
 import { ValuationPage } from '@/pages/valuations/ValuationPage';
 import { AdvancesPage, DeductionsPage } from '@/pages/valuations/TermsPages';
 import { MeasurementsPage } from '@/pages/valuations/MeasurementsPage';
+import { ChangeOrdersPage } from '@/pages/valuations/ChangeOrdersPage';
+import { ChangeOrderPage } from '@/pages/valuations/ChangeOrderPage';
 import { CompanyProfilePage } from '@/pages/settings/CompanyProfilePage';
 import { ParametersPage } from '@/pages/settings/ParametersPage';
 import { RatesPage } from '@/pages/settings/RatesPage';
@@ -75,6 +77,9 @@ export function App() {
         <Route path="valuaciones/anticipos/:id" element={m('VAL_ADVANCES', <AdvancesPage />)} />
         <Route path="valuaciones/retenciones" element={m('VAL_DEDUCTIONS', <ValProjectsPage module="VAL_DEDUCTIONS" />)} />
         <Route path="valuaciones/retenciones/:id" element={m('VAL_DEDUCTIONS', <DeductionsPage />)} />
+        <Route path="valuaciones/modificaciones" element={m('VAL_CHANGES', <ValProjectsPage module="VAL_CHANGES" />)} />
+        <Route path="valuaciones/modificaciones/:id" element={m('VAL_CHANGES', <ChangeOrdersPage />)} />
+        <Route path="valuaciones/modificaciones/:id/:cid" element={m('VAL_CHANGES', <ChangeOrderPage />)} />
         <Route path="cronograma/gantt" element={m('SCH_GANTT', <ScheduleProjectsPage module="SCH_GANTT" />)} />
         <Route path="cronograma/gantt/:id" element={m('SCH_GANTT', <GanttPage />)} />
         <Route path="cronograma/desembolsos" element={m('SCH_CASHFLOW', <ScheduleProjectsPage module="SCH_CASHFLOW" />)} />

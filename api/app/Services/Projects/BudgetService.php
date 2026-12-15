@@ -63,6 +63,9 @@ final class BudgetService
             if (! $on && \App\Models\Valuation::where('project_id', $p->id)->exists()) {
                 throw ApiException::conflict('HAS_VALUATIONS', 'La obra tiene valuaciones: su presupuesto ya no se desprotege. Los cambios de cantidades se hacen con aumentos y disminuciones.');
             }
+            if (! $on && \App\Models\ChangeOrder::where('project_id', $p->id)->exists()) {
+                throw ApiException::conflict('HAS_CHANGE_ORDERS', 'La obra tiene actas de modificación: su presupuesto ya no se desprotege.');
+            }
             $p->update(['is_protected' => $on, 'protected_at' => $on ? now() : null, 'protected_by' => $on ? app(RequestContext::class)->userId() : null]);
         });
     }
@@ -173,7 +176,7 @@ final class BudgetService
 
     public function updateTotals(Project $p): void
     {
-        $r = DB::table('budget_items')->where('project_id', $p->id)->where('row_type', 'ITEM')
+        $r = DB::table('budget_items')->where('project_id', $p->id)->where('row_type', 'ITEM')->where('origin', '<>', 'EXTRA')
             ->selectRaw('coalesce(sum(total),0)::text as subtotal, coalesce(sum(quantity * utility_unit),0)::text as utility')->first();
         $sub = BigDecimal::of($r->subtotal);
         $base = $p->vat_application === 'UTILITY' ? BigDecimal::of($r->utility) : $sub;
@@ -409,7 +412,7 @@ final class BudgetService
     /** Presupuesto completo: renglones numerados, capítulos con subtotal y totales. */
     public function budget(Project $p): array
     {
-        $rows = BudgetItem::where('project_id', $p->id)->orderBy('position')->get();
+        $rows = BudgetItem::where('project_id', $p->id)->original()->orderBy('position')->get();
         $counts = DB::table('budget_item_inputs')->where('project_id', $p->id)->groupBy('budget_item_id')
             ->selectRaw('budget_item_id, count(*) as n')->pluck('n', 'budget_item_id');
         $chapters = [];
@@ -480,7 +483,7 @@ final class BudgetService
     {
         $sum = fn (string $expr, string $cond) => "round(coalesce(sum({$expr}) filter (where assumed_price is {$cond}), 0), 2)::text";
 
-        return (array) DB::table('budget_items')->where('project_id', $p->id)->where('row_type', 'ITEM')->selectRaw(implode(', ', [
+        return (array) DB::table('budget_items')->where('project_id', $p->id)->where('row_type', 'ITEM')->where('origin', '<>', 'EXTRA')->selectRaw(implode(', ', [
             $sum('quantity * materials_unit', 'null').' as materials',
             $sum('quantity * equipment_unit', 'null').' as equipment',
             $sum('quantity * labor_unit', 'null').' as labor',
@@ -501,7 +504,7 @@ final class BudgetService
             ->leftJoin('budget_item_inputs as l', 'l.project_input_id', '=', 'i.id')
             ->leftJoin('budget_items as b', 'b.id', '=', 'l.budget_item_id')
             ->leftJoin('input_families as f', 'f.id', '=', 'i.family_id')
-            ->where('i.project_id', $p->id)->groupBy('i.id', 'f.name')
+            ->where('i.project_id', $p->id)->where(fn ($q) => $q->whereNull('b.origin')->orWhere('b.origin', '<>', 'EXTRA'))->groupBy('i.id', 'f.name')
             ->orderByRaw("array_position(array['MATERIAL','EQUIPMENT','LABOR'], i.input_type::text), i.code")
             ->selectRaw("i.id, i.input_type, i.code, i.description, i.unit_code, i.price::text as price, i.currency_code, i.waste_pct::text as waste_pct,
                 i.depreciation::text as depreciation, i.source_input_id, f.name as family_name, count(l.id) as uses,

@@ -41,7 +41,8 @@ de ejemplo en US$ (precios ilustrativos, no son una cotización).
 
 Obras: VIV-001 (Ávila), LAG-001 en bolívares y LAG-002 (Lago), ORI-001 (Orinoco). VIV-001 y LAG-001 traen el
 programa encadenado. VIV-001 trae además anticipo, retenciones, mediciones, la valuación Nº 1 aprobada y la Nº 2 en
-borrador. En Ávila, `presupuesto@` elabora mediciones y valuaciones y `administracion@` las aprueba.
+borrador, y el acta de modificación Nº 1 aprobada (un aumento, una disminución y dos obras extras). En Ávila,
+`presupuesto@` elabora mediciones, valuaciones y actas, y `administracion@` las aprueba.
 
 ## Presupuestos
 
@@ -72,6 +73,16 @@ borrador. En Ávila, `presupuesto@` elabora mediciones y valuaciones y `administ
 - **Anticipos y retenciones** por obra; las retenciones se copian a cada valuación nueva.
 - **Descargas:** carátula y detalle en PDF, detalle con carátula en Excel, mediciones en PDF y Excel.
 - La curva S muestra lo valuado (real) junto a lo programado.
+
+## Aumentos, disminuciones y obras extras
+
+- **Actas de modificación** (*Valuaciones → Modificaciones*): el presupuesto protegido es el contrato original y no
+  cambia. Cada acta varía la cantidad contratada de las partidas (positivo = aumento, negativo = disminución) y agrega
+  obras extras: desde la base de precios de la obra (con su análisis) o a precio convenido.
+- Flujo borrador → enviada → aprobada; quien elabora o envía no aprueba. Una disminución no puede quedar por debajo de
+  lo ya valuado. Un acta aprobada se corrige con otra.
+- Al aprobar, valuaciones y mediciones toman el contrato modificado; las obras extras aparecen como E1, E2…
+- **Descargas:** acta en PDF y Excel. La carátula de la valuación muestra el contrato original y las modificaciones.
 
 ## Pruebas
 

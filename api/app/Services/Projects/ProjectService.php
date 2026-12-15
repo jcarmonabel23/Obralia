@@ -166,6 +166,10 @@ final class ProjectService
                 foreach ($class::where('project_id', $src->id)->get()->chunk(200) as $chunk) {
                     $rows = [];
                     foreach ($chunk as $r) {
+                        // Las obras extras son del contrato de la obra original, no del presupuesto: no se copian.
+                        if (($r instanceof BudgetItem && $r->origin === 'EXTRA') || collect($refs)->contains(fn ($col) => ! isset($map[$r->{$col}]))) {
+                            continue;
+                        }
                         $a = $r->getAttributes();
                         $map[$r->id] = (string) Str::uuid();
                         $a['id'] = $map[$r->id];
