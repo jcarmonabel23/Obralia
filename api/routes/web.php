@@ -40,15 +40,15 @@ Route::middleware('auth.web')->group(function () {
         ['obras/presupuestos', Livewire\Projects\Budgets::class, 'PRJ_BUDGETS'],
         ['obras/presupuestos/{id}', Livewire\Projects\Budget::class, 'PRJ_BUDGETS'],
         ['obras/presupuestos/{id}/partidas/{itemId}', Livewire\Projects\BudgetItem::class, 'PRJ_BUDGETS'],
-        ['obras/mediciones', Livewire\Pending::class, 'PRJ_MEASUREMENTS'],
-        ['obras/mediciones/{id}', Livewire\Pending::class, 'PRJ_MEASUREMENTS'],
-        ['valuaciones/listado', Livewire\Pending::class, 'VAL_VALUATIONS'],
-        ['valuaciones/listado/{id}', Livewire\Pending::class, 'VAL_VALUATIONS'],
-        ['valuaciones/listado/{id}/{vid}', Livewire\Pending::class, 'VAL_VALUATIONS'],
-        ['valuaciones/anticipos', Livewire\Pending::class, 'VAL_ADVANCES'],
-        ['valuaciones/anticipos/{id}', Livewire\Pending::class, 'VAL_ADVANCES'],
-        ['valuaciones/retenciones', Livewire\Pending::class, 'VAL_DEDUCTIONS'],
-        ['valuaciones/retenciones/{id}', Livewire\Pending::class, 'VAL_DEDUCTIONS'],
+        ['obras/mediciones', Livewire\Valuations\Projects::class, 'PRJ_MEASUREMENTS'],
+        ['obras/mediciones/{id}', Livewire\Valuations\Measurements::class, 'PRJ_MEASUREMENTS'],
+        ['valuaciones/listado', Livewire\Valuations\Projects::class, 'VAL_VALUATIONS'],
+        ['valuaciones/listado/{id}', Livewire\Valuations\Valuations::class, 'VAL_VALUATIONS'],
+        ['valuaciones/listado/{id}/{vid}', Livewire\Valuations\Valuation::class, 'VAL_VALUATIONS'],
+        ['valuaciones/anticipos', Livewire\Valuations\Projects::class, 'VAL_ADVANCES'],
+        ['valuaciones/anticipos/{id}', Livewire\Valuations\Advances::class, 'VAL_ADVANCES'],
+        ['valuaciones/retenciones', Livewire\Valuations\Projects::class, 'VAL_DEDUCTIONS'],
+        ['valuaciones/retenciones/{id}', Livewire\Valuations\Deductions::class, 'VAL_DEDUCTIONS'],
         ['valuaciones/modificaciones', Livewire\Pending::class, 'VAL_CHANGES'],
         ['valuaciones/modificaciones/{id}', Livewire\Pending::class, 'VAL_CHANGES'],
         ['valuaciones/modificaciones/{id}/{cid}', Livewire\Pending::class, 'VAL_CHANGES'],
@@ -78,9 +78,12 @@ Route::middleware('auth.web')->group(function () {
         ['seguridad/empresas', Livewire\Admin\Companies::class, 'ADM_COMPANIES'],
         ['seguridad/auditoria', Livewire\Admin\Audit::class, 'ADM_AUDIT'],
     ];
-    $names = ['cronograma/gantt/{id}' => 'schedule.gantt', 'cronograma/desembolsos/{id}' => 'schedule.cashflow', 'cronograma/recursos/{id}' => 'schedule.resources', 'obras/presupuestos' => 'budgets', 'obras/presupuestos/{id}' => 'budget', 'obras/presupuestos/{id}/partidas/{itemId}' => 'budget.item', 'precios/partidas' => 'prices.items', 'precios/partidas/{id}' => 'prices.item'];
+    $names = ['cronograma/gantt/{id}' => 'schedule.gantt', 'cronograma/desembolsos/{id}' => 'schedule.cashflow', 'cronograma/recursos/{id}' => 'schedule.resources', 'obras/presupuestos' => 'budgets', 'obras/presupuestos/{id}' => 'budget', 'obras/presupuestos/{id}/partidas/{itemId}' => 'budget.item', 'precios/partidas' => 'prices.items', 'precios/partidas/{id}' => 'prices.item',
+        'valuaciones/listado/{id}' => 'val.valuations', 'valuaciones/listado/{id}/{vid}' => 'val.valuation', 'obras/mediciones/{id}' => 'val.measurements',
+        'valuaciones/anticipos/{id}' => 'val.advances', 'valuaciones/retenciones/{id}' => 'val.deductions'];
     Route::get('descargas/presupuesto/{id}', [App\Http\Controllers\Web\DownloadController::class, 'budget'])->middleware('throttle:export')->name('budget.export');
     Route::get('descargas/cronograma/{id}/{what}', [App\Http\Controllers\Web\DownloadController::class, 'schedule'])->middleware('throttle:export')->name('schedule.export');
+    Route::get('descargas/valuaciones/{what}/{id}/{vid?}', [App\Http\Controllers\Web\DownloadController::class, 'valuations'])->middleware('throttle:export')->name('val.export');
 
     foreach ($pages as [$uri, $component, $module]) {
         $r = Route::get($uri, $component)->middleware("module:{$module},access")->defaults('module', $module);

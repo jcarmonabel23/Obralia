@@ -22,4 +22,14 @@ class DownloadController extends Controller
 
         return Api::call('GET', "schedule/{$id}/{$what}/export", $request->only(['format', 'unit']));
     }
+
+    /** Mediciones de la obra (measurements) o una valuación (valuation, con $vid). */
+    public function valuations(Request $request, string $what, string $id, ?string $vid = null): Response
+    {
+        return match ($what) {
+            'measurements' => Api::call('GET', "measurements/{$id}/export", $request->only(['format', 'budget_item_id', 'status'])),
+            'valuation' => $vid ? Api::call('GET', "valuations/{$id}/{$vid}/export", $request->only(['doc', 'format'])) : abort(404),
+            default => abort(404),
+        };
+    }
 }
