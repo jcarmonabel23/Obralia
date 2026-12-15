@@ -57,12 +57,12 @@ Route::middleware('auth.web')->group(function () {
         ['reconsideraciones/listado/{id}/{eid}', Livewire\Pending::class, 'ESC_ESCALATIONS'],
         ['cierre/obras', Livewire\Pending::class, 'CLS_CLOSING'],
         ['cierre/obras/{id}', Livewire\Pending::class, 'CLS_CLOSING'],
-        ['cronograma/gantt', Livewire\Pending::class, 'SCH_GANTT'],
-        ['cronograma/gantt/{id}', Livewire\Pending::class, 'SCH_GANTT'],
-        ['cronograma/desembolsos', Livewire\Pending::class, 'SCH_CASHFLOW'],
-        ['cronograma/desembolsos/{id}', Livewire\Pending::class, 'SCH_CASHFLOW'],
-        ['cronograma/recursos', Livewire\Pending::class, 'SCH_RESOURCES'],
-        ['cronograma/recursos/{id}', Livewire\Pending::class, 'SCH_RESOURCES'],
+        ['cronograma/gantt', Livewire\Schedule\Projects::class, 'SCH_GANTT'],
+        ['cronograma/gantt/{id}', Livewire\Schedule\Gantt::class, 'SCH_GANTT'],
+        ['cronograma/desembolsos', Livewire\Schedule\Projects::class, 'SCH_CASHFLOW'],
+        ['cronograma/desembolsos/{id}', Livewire\Schedule\Cashflow::class, 'SCH_CASHFLOW'],
+        ['cronograma/recursos', Livewire\Schedule\Projects::class, 'SCH_RESOURCES'],
+        ['cronograma/recursos/{id}', Livewire\Schedule\Resources::class, 'SCH_RESOURCES'],
         ['precios/bases', Livewire\Prices\PriceBooks::class, 'PRC_BOOKS'],
         ['precios/insumos', Livewire\Prices\Inputs::class, 'PRC_INPUTS'],
         ['precios/partidas', Livewire\Prices\Items::class, 'PRC_ITEMS'],
@@ -78,8 +78,9 @@ Route::middleware('auth.web')->group(function () {
         ['seguridad/empresas', Livewire\Admin\Companies::class, 'ADM_COMPANIES'],
         ['seguridad/auditoria', Livewire\Admin\Audit::class, 'ADM_AUDIT'],
     ];
-    $names = ['obras/presupuestos' => 'budgets', 'obras/presupuestos/{id}' => 'budget', 'obras/presupuestos/{id}/partidas/{itemId}' => 'budget.item', 'precios/partidas' => 'prices.items', 'precios/partidas/{id}' => 'prices.item'];
+    $names = ['cronograma/gantt/{id}' => 'schedule.gantt', 'cronograma/desembolsos/{id}' => 'schedule.cashflow', 'cronograma/recursos/{id}' => 'schedule.resources', 'obras/presupuestos' => 'budgets', 'obras/presupuestos/{id}' => 'budget', 'obras/presupuestos/{id}/partidas/{itemId}' => 'budget.item', 'precios/partidas' => 'prices.items', 'precios/partidas/{id}' => 'prices.item'];
     Route::get('descargas/presupuesto/{id}', [App\Http\Controllers\Web\DownloadController::class, 'budget'])->middleware('throttle:export')->name('budget.export');
+    Route::get('descargas/cronograma/{id}/{what}', [App\Http\Controllers\Web\DownloadController::class, 'schedule'])->middleware('throttle:export')->name('schedule.export');
 
     foreach ($pages as [$uri, $component, $module]) {
         $r = Route::get($uri, $component)->middleware("module:{$module},access")->defaults('module', $module);

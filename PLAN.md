@@ -174,7 +174,7 @@ por prefijo y con `*` para "contiene".
 | **9. Reconsideraciones** | Fórmula polinómica por índices, por insumos y por diferencial cambiario | ✅ Terminada (una por valuación aprobada y método; descuento del anticipo; PDF y Excel) |
 | **10. Cierre de obra** | Cuadro de cierre, valuación final, acta | ✅ Terminada (liquidación, acta de terminación, bloqueo de la obra cerrada; PDF y Excel) |
 | **11. Tablero, alertas y reportes** | KPIs, alertas, catálogo de reportes | ✅ Terminada (cartera con avance real y programado, alertas por usuario, catálogo de reportes; PDF y Excel) |
-| **12. Interfaz web en Laravel** | Reemplazar la SPA React (`web/`) por Blade + Livewire dentro de `api/`, pantalla por pantalla: 12.1 base (ingreso, sesión, menú, mi cuenta); 12.2 seguridad y parámetros; 12.3 base de precios; 12.4 obras y presupuesto; 12.5 cronograma; 12.6 mediciones y valuaciones; 12.7 modificaciones, reconsideraciones y cierre; 12.8 tablero, alertas y reportes; 12.9 retiro de `web/` | En curso (12.1–12.4 ✅) |
+| **12. Interfaz web en Laravel** | Reemplazar la SPA React (`web/`) por Blade + Livewire dentro de `api/`, pantalla por pantalla: 12.1 base (ingreso, sesión, menú, mi cuenta); 12.2 seguridad y parámetros; 12.3 base de precios; 12.4 obras y presupuesto; 12.5 cronograma; 12.6 mediciones y valuaciones; 12.7 modificaciones, reconsideraciones y cierre; 12.8 tablero, alertas y reportes; 12.9 retiro de `web/` | En curso (12.1–12.5 ✅) |
 | **13. Producción** | Endurecimiento, `DEPLOY.md`, HTTPS, restauración de respaldos probada | Pendiente |
 
 ## 9. Decisiones tomadas
