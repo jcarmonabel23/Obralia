@@ -120,7 +120,7 @@ final class TokenService
             ->update(['revoked_at' => now(), 'revoke_reason' => $reason, 'updated_at' => now()]);
     }
 
-    private function assertNotIdle(UserSession $session): void
+    public function assertNotIdle(UserSession $session): void
     {
         $idle = (int) config('obralia.security.idle_timeout_minutes');
         if ($session->last_activity_at->lt(now()->subMinutes($idle))) {

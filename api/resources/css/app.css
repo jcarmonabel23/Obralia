@@ -1,0 +1,63 @@
+@import 'tailwindcss';
+
+@source '../views';
+@source '../../app/Livewire';
+@source '../../app/Support/Web';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Paleta ocre / terracota de Obralia y piedra (neutros cálidos). */
+@theme {
+  --font-sans: Inter, "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  --color-ocre-50: #fff4ec; --color-ocre-100: #ffe6d5; --color-ocre-200: #fdc9a8; --color-ocre-300: #fba976;
+  --color-ocre-400: #f98c4a; --color-ocre-500: #f7792d; --color-ocre-600: #ea6a1c; --color-ocre-700: #c2410c;
+  --color-ocre-800: #a3370a; --color-ocre-900: #7c2a08;
+  --color-piedra-50: #f6f5f3; --color-piedra-100: #e9e7e3; --color-piedra-200: #d3cfc8; --color-piedra-300: #bbb5ab;
+  --color-piedra-400: #a59d91; --color-piedra-500: #978e81; --color-piedra-600: #8f8679; --color-piedra-700: #7c7366;
+  --color-piedra-800: #6f665a; --color-piedra-900: #60574b;
+}
+
+@layer base {
+  :root { --surface: #faf8f5; --viz-1: #2a78d6; --viz-2: #c2410c; --viz-3: #00b894; --viz-base: #a59d91; --viz-grid: #ebe8e3; }
+  .dark { --surface: #1f1f1f; --viz-1: #3987e5; --viz-2: #e76624; --viz-3: #00a888; --viz-base: #8f8679; --viz-grid: #34322f; color-scheme: dark; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { @apply bg-white text-zinc-900 dark:bg-zinc-900 dark:text-zinc-100 antialiased; }
+  [x-cloak] { display: none !important; }
+  h1, h2, h3, h4 { font-weight: 650; }
+}
+
+@layer components {
+  .num { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: .85em; }
+  .dimmed { @apply text-zinc-500 dark:text-zinc-400; }
+  .card { @apply rounded-lg border border-zinc-200 bg-white p-4 dark:border-zinc-700 dark:bg-zinc-800; }
+  .btn { @apply inline-flex items-center justify-center gap-1.5 rounded-md px-3 h-9 text-sm font-medium whitespace-nowrap transition
+    focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ocre-500 disabled:opacity-50 disabled:pointer-events-none cursor-pointer; }
+  .btn-sm { @apply h-7 px-2.5 text-xs; }
+  .btn-primary { @apply bg-ocre-700 text-white hover:bg-ocre-800 dark:bg-ocre-600 dark:hover:bg-ocre-700; }
+  .btn-light { @apply bg-ocre-50 text-ocre-800 hover:bg-ocre-100 dark:bg-ocre-900/40 dark:text-ocre-200 dark:hover:bg-ocre-900/60; }
+  .btn-default { @apply border border-zinc-300 bg-white text-zinc-800 hover:bg-zinc-50 dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700; }
+  .btn-subtle { @apply text-zinc-700 hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-zinc-700/60; }
+  .btn-danger { @apply bg-red-600 text-white hover:bg-red-700; }
+  .btn-icon { @apply h-8 w-8 px-0; }
+  .input { @apply block w-full rounded-md border border-zinc-300 bg-white px-3 h-9 text-sm text-zinc-900 placeholder:text-zinc-400
+    focus:border-ocre-600 focus:outline-none focus:ring-1 focus:ring-ocre-600 disabled:bg-zinc-100 disabled:text-zinc-500
+    dark:border-zinc-600 dark:bg-zinc-900 dark:text-zinc-100 dark:disabled:bg-zinc-800; }
+  textarea.input { @apply h-auto py-2; }
+  .input-sm { @apply h-7 px-2 text-xs; }
+  .input.is-invalid { @apply border-red-500 focus:border-red-500 focus:ring-red-500; }
+  .label { @apply mb-1 block text-sm font-medium text-zinc-700 dark:text-zinc-200; }
+  .field-error { @apply mt-1 text-xs text-red-600 dark:text-red-400; }
+  .field-hint { @apply mt-1 text-xs text-zinc-500 dark:text-zinc-400; }
+  .badge { @apply inline-flex items-center gap-1 rounded-sm px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide whitespace-nowrap; }
+  .tbl { @apply w-full text-sm border-collapse; }
+  .tbl th { @apply px-3 py-2 text-left text-xs font-semibold text-zinc-600 border-b border-zinc-200 bg-zinc-50/60 dark:text-zinc-300 dark:border-zinc-700 dark:bg-zinc-800/60 whitespace-nowrap; }
+  .tbl td { @apply px-3 py-1.5 border-b border-zinc-100 align-middle dark:border-zinc-700/60; }
+  .tbl tbody tr:hover td { @apply bg-zinc-50 dark:bg-zinc-700/30; }
+  .tbl tr.clickable { @apply cursor-pointer; }
+  .tbl tfoot td { @apply font-semibold border-t border-zinc-200 dark:border-zinc-600; }
+  .nav-link { @apply flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm text-zinc-700 hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-zinc-700/60; }
+  .nav-link.active { @apply bg-ocre-50 text-ocre-800 font-medium dark:bg-ocre-900/40 dark:text-ocre-200; }
+  .tab { @apply px-3 py-2 text-sm border-b-2 border-transparent text-zinc-600 hover:text-zinc-900 dark:text-zinc-300 dark:hover:text-white cursor-pointer whitespace-nowrap; }
+  .tab.active { @apply border-ocre-700 text-ocre-800 font-medium dark:border-ocre-500 dark:text-ocre-200; }
+}

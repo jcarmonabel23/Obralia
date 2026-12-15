@@ -74,4 +74,21 @@ abstract class ObraliaTestCase extends TestCase
             'X-Company-Id' => $companyId ?? $session['activeCompany']['id'] ?? null,
         ]));
     }
+
+    /** Ingreso por la interfaz web (formularios + OTP). Deja la sesión de Laravel abierta en el cliente de pruebas. */
+    protected function webLogin(string $email, string $password = self::PASS): static
+    {
+        Mail::fake();
+        $this->post('/ingresar', ['email' => $email, 'password' => $password])->assertRedirect('/ingresar');
+        $code = null;
+        Mail::assertSent(OtpMail::class, function (OtpMail $m) use (&$code) {
+            $code = $m->code;
+
+            return true;
+        });
+        $this->post('/ingresar/codigo', ['code' => $code])->assertRedirect();
+        $this->app->forgetScopedInstances();
+
+        return $this;
+    }
 }

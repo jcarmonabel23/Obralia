@@ -9,7 +9,7 @@ independiente**: no comparte código, dependencias ni servicios con FabriHub ni 
 - **Multiempresa** desde el inicio: cada usuario elige la constructora con la que trabaja y sus permisos dependen de ella.
 - Rama de desarrollo: `dev` → `qa` → `main`.
 
-> **Estado (15/12/2026):** fases 0 a 11 terminadas (la 5, migración de datos de otro sistema, se retiró). Ver la tabla de la sección 8.
+> **Estado (15/12/2026):** fases 0 a 11 terminadas; fase 12 (interfaz web en Laravel) en curso (la 5, migración de datos de otro sistema, se retiró). Ver la tabla de la sección 8.
 
 ---
 
@@ -174,7 +174,8 @@ por prefijo y con `*` para "contiene".
 | **9. Reconsideraciones** | Fórmula polinómica por índices, por insumos y por diferencial cambiario | ✅ Terminada (una por valuación aprobada y método; descuento del anticipo; PDF y Excel) |
 | **10. Cierre de obra** | Cuadro de cierre, valuación final, acta | ✅ Terminada (liquidación, acta de terminación, bloqueo de la obra cerrada; PDF y Excel) |
 | **11. Tablero, alertas y reportes** | KPIs, alertas, catálogo de reportes | ✅ Terminada (cartera con avance real y programado, alertas por usuario, catálogo de reportes; PDF y Excel) |
-| **12. Producción** | Endurecimiento, `DEPLOY.md`, HTTPS, restauración de respaldos probada | Siguiente |
+| **12. Interfaz web en Laravel** | Reemplazar la SPA React (`web/`) por Blade + Livewire dentro de `api/`, pantalla por pantalla: 12.1 base (ingreso, sesión, menú, mi cuenta); 12.2 seguridad y parámetros; 12.3 base de precios; 12.4 obras y presupuesto; 12.5 cronograma; 12.6 mediciones y valuaciones; 12.7 modificaciones, reconsideraciones y cierre; 12.8 tablero, alertas y reportes; 12.9 retiro de `web/` | En curso (12.1 ✅) |
+| **13. Producción** | Endurecimiento, `DEPLOY.md`, HTTPS, restauración de respaldos probada | Pendiente |
 
 ## 9. Decisiones tomadas
 
@@ -237,3 +238,10 @@ por prefijo y con `*` para "contiene".
     Alertas: por aprobar (solo a quien puede aprobar y no elaboró), devueltas (a quien elaboró), plazo vencido, atrasada,
     sin valuar en 45 días, tasas manuales por aprobar y BCV con 4 días o más. Los totales se separan por moneda, sin
     convertir. Los reportes por obra del catálogo usan la descarga de su módulo, con su permiso y alcance.
+21. **Interfaz web en Laravel (fase 12):** la SPA React se reemplaza por Blade + Livewire 3 (con Alpine) y Tailwind 4,
+    servidos por la misma aplicación Laravel. Las pantallas llaman a los mismos servicios que la API (no a la API por
+    HTTP). La sesión web es una sesión de Laravel enlazada a una fila de `user_sessions` creada con el mismo flujo de
+    contraseña + OTP (`AuthFlow`), así que aplican la misma inactividad, revocación y bitácora. Cada acción de Livewire
+    vuelve a pasar por la autenticación y por el permiso del módulo de su página, y comprueba el permiso de la acción
+    (editar, aprobar…). La API REST se mantiene para otros clientes. Durante la migración la nueva interfaz se publica en
+    el puerto 8089 y la React sigue en el 8088.

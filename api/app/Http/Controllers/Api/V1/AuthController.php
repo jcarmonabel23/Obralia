@@ -4,31 +4,23 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Exceptions\ApiException;
 use App\Http\Controllers\Controller;
-use App\Mail\OtpMail;
-use App\Mail\TemporaryPasswordMail;
 use App\Models\Module;
 use App\Models\User;
-use App\Models\UserCompany;
 use App\Models\UserSession;
+use App\Services\Auth\AuthFlow;
 use App\Services\Auth\AuthLog;
-use App\Services\Auth\OtpService;
-use App\Services\Auth\PasswordPolicy;
 use App\Services\Auth\PermissionResolver;
 use App\Services\Auth\TokenService;
 use App\Support\Context\RequestContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Mail;
 use Symfony\Component\HttpFoundation\Cookie;
 
 class AuthController extends Controller
 {
     public function __construct(
         private TokenService $tokens,
-        private OtpService $otp,
-        private PasswordPolicy $policy,
+        private AuthFlow $flow,
         private PermissionResolver $resolver,
     ) {}
 
@@ -39,46 +31,8 @@ class AuthController extends Controller
             'email' => ['required', 'email', 'max:150'],
             'password' => ['required', 'string', 'max:200'],
         ]);
-        $email = mb_strtolower(trim($data['email']));
-        $user = User::whereRaw('lower(email) = ?', [$email])->first();
-        $generic = new ApiException('INVALID_CREDENTIALS', 'Correo o contraseña incorrectos.', 401);
 
-        if (! $user || ! $user->is_active) {
-            Hash::check($data['password'], '$2y$12$'.str_repeat('a', 53)); // tiempo constante
-            AuthLog::record('LOGIN_FAIL', $user?->id, $email, ['reason' => $user ? 'inactive' : 'unknown']);
-            throw $generic;
-        }
-        if ($user->isLocked()) {
-            AuthLog::record('LOGIN_LOCKED', $user->id, $email);
-            throw new ApiException('ACCOUNT_LOCKED', 'Cuenta bloqueada temporalmente por intentos fallidos. Intente más tarde.', 423,
-                ['lockedUntil' => $user->locked_until->toIso8601String()]);
-        }
-        if (! Hash::check($data['password'], $user->password)) {
-            $user->failed_attempts++;
-            $max = (int) config('obralia.security.max_failed_logins');
-            if ($user->failed_attempts >= $max) {
-                $user->locked_until = now()->addMinutes(config('obralia.security.lockout_minutes'));
-                $user->failed_attempts = 0;
-                $user->save();
-                AuthLog::record('LOCKED', $user->id, $email);
-                throw new ApiException('ACCOUNT_LOCKED', 'Cuenta bloqueada '.config('obralia.security.lockout_minutes').' minutos por intentos fallidos.', 423,
-                    ['lockedUntil' => $user->locked_until->toIso8601String()]);
-            }
-            $user->save();
-            AuthLog::record('LOGIN_FAIL', $user->id, $email, ['attempts' => $user->failed_attempts]);
-            throw $generic;
-        }
-
-        $user->forceFill(['failed_attempts' => 0])->save();
-        $otp = $this->otp->create($user, 'LOGIN', $request->ip());
-        Mail::to($user->email)->send(new OtpMail($user->name, $otp['code'], (int) config('obralia.security.otp_ttl_minutes')));
-        AuthLog::record('OTP_SENT', $user->id, $email);
-
-        return response()->json([
-            'challenge' => $otp['challenge'],
-            'expiresIn' => config('obralia.security.otp_ttl_minutes') * 60,
-            'emailHint' => self::maskEmail($user->email),
-        ]);
+        return response()->json($this->flow->start($data['email'], $data['password'], $request->ip()));
     }
 
     /** Paso 2: código OTP → sesión (token de acceso + cookie de refresh). */
@@ -88,16 +42,9 @@ class AuthController extends Controller
             'challenge' => ['required', 'string', 'max:100'],
             'code' => ['required', 'string', 'regex:/^\d{6}$/'],
         ]);
-        $user = $this->otp->verify($data['challenge'], $data['code']);
-        if (! $user->is_active || $user->isLocked()) {
-            throw new ApiException('USER_DISABLED', 'Usuario inactivo o bloqueado.', 401);
-        }
-        $companyId = $this->resolver->defaultCompanyId($user);
-        $issued = $this->tokens->issue($user, $companyId, $request->ip(), $request->userAgent());
-        $user->forceFill(['last_login_at' => now(), 'last_login_ip' => $request->ip()])->save();
-        AuthLog::record('LOGIN_OK', $user->id, $user->email, ['session_id' => $issued['session']->id]);
+        $r = $this->flow->verify($data['challenge'], $data['code'], $request->ip(), $request->userAgent());
 
-        return $this->sessionResponse($user, $issued['session'], $issued['access'], $issued['refresh']);
+        return $this->sessionResponse($r['user'], $r['session'], $r['access'], $r['refresh']);
     }
 
     public function refresh(Request $request): JsonResponse
@@ -148,36 +95,16 @@ class AuthController extends Controller
             'currentPassword' => ['required', 'string', 'max:200'],
             'newPassword' => ['required', 'string', 'max:200'],
         ]);
-        $user = $ctx->user;
-        if (! Hash::check($data['currentPassword'], $user->password)) {
-            AuthLog::record('PASSWORD_CHANGE_FAIL', $user->id);
-            throw ApiException::unprocessable('WRONG_PASSWORD', 'La contraseña actual no es correcta.');
-        }
-        $errors = $this->policy->check($data['newPassword'], $user);
-        if ($errors) {
-            throw ApiException::unprocessable('WEAK_PASSWORD', 'La nueva contraseña no cumple la política.', ['newPassword' => $errors]);
-        }
-        $this->policy->apply($user, $data['newPassword']);
-        $this->tokens->revokeAllFor($user->id, 'PASSWORD_CHANGED', $ctx->session->id);
-        AuthLog::record('PASSWORD_CHANGED', $user->id);
+        $this->flow->changePassword($ctx->user, $ctx->session, $data['currentPassword'], $data['newPassword']);
 
-        return response()->json($this->payload($user->fresh(), $ctx->session));
+        return response()->json($this->payload($ctx->user->fresh(), $ctx->session));
     }
 
     /** Siempre responde igual para no revelar qué correos existen. */
     public function forgotPassword(Request $request): JsonResponse
     {
         $data = $request->validate(['email' => ['required', 'email', 'max:150']]);
-        $user = User::whereRaw('lower(email) = ?', [mb_strtolower(trim($data['email']))])->first();
-        if ($user && $user->is_active) {
-            $temp = PasswordPolicy::temporary();
-            $this->policy->apply($user, $temp, true);
-            $this->tokens->revokeAllFor($user->id, 'PASSWORD_RESET');
-            Mail::to($user->email)->send(new TemporaryPasswordMail($user->name, $temp, 'Se solicitó restablecer su contraseña'));
-            AuthLog::record('PASSWORD_RESET', $user->id, $user->email);
-        } else {
-            AuthLog::record('PASSWORD_RESET_UNKNOWN', null, $data['email']);
-        }
+        $this->flow->forgot($data['email']);
 
         return response()->json(['ok' => true, 'message' => 'Si el correo está registrado, recibirá una contraseña temporal.']);
     }
@@ -189,17 +116,7 @@ class AuthController extends Controller
             'companyId' => ['required', 'uuid'],
             'makeDefault' => ['sometimes', 'boolean'],
         ]);
-        if (! $this->resolver->canEnter($ctx->user, $data['companyId'])) {
-            throw ApiException::forbidden('No pertenece a esa empresa.', 'NO_COMPANY_ACCESS');
-        }
-        $ctx->session->forceFill(['company_id' => $data['companyId']])->save();
-        if ($request->boolean('makeDefault')) {
-            DB::transaction(function () use ($ctx, $data) {
-                UserCompany::where('user_id', $ctx->userId())->update(['is_default' => false]);
-                UserCompany::where('user_id', $ctx->userId())->where('company_id', $data['companyId'])->update(['is_default' => true]);
-            });
-        }
-        AuthLog::record('SWITCH_COMPANY', $ctx->userId(), null, ['company_id' => $data['companyId']]);
+        $this->flow->switchCompany($ctx->user, $ctx->session, $data['companyId'], $request->boolean('makeDefault'));
 
         return response()->json($this->payload($ctx->user->fresh(), $ctx->session->fresh()));
     }
@@ -296,12 +213,5 @@ class AuthController extends Controller
     {
         return cookie(config('obralia.security.refresh_cookie'), '', -1, '/api/v1/auth', null,
             config('obralia.security.refresh_cookie_secure'), true, false, 'strict');
-    }
-
-    private static function maskEmail(string $email): string
-    {
-        [$local, $domain] = explode('@', $email) + [1 => ''];
-
-        return mb_substr($local, 0, 2).str_repeat('•', max(1, mb_strlen($local) - 2)).'@'.$domain;
     }
 }

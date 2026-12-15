@@ -1,0 +1,84 @@
+<?php
+
+use App\Http\Controllers\Web\AuthController;
+use App\Livewire;
+use Illuminate\Support\Facades\Route;
+
+/*
+| Interfaz web (Blade + Livewire). Mismas rutas que tenía el cliente React. La autenticación usa la sesión
+| de Laravel enlazada a user_sessions (middleware auth.web) y cada pantalla exige el permiso de su módulo.
+*/
+
+// --- Ingreso (público) ---------------------------------------------------------------------------
+Route::get('ingresar', [AuthController::class, 'showLogin'])->name('login');
+Route::post('ingresar', [AuthController::class, 'login']);
+Route::post('ingresar/codigo', [AuthController::class, 'verify'])->name('login.verify');
+Route::post('ingresar/reiniciar', [AuthController::class, 'restart'])->name('login.restart');
+Route::post('recuperar-clave', [AuthController::class, 'forgot'])->name('password.forgot');
+
+// --- Sesión (permite estar pendiente de cambio de contraseña) -------------------------------------
+Route::middleware('auth.web:allow-password-change')->group(function () {
+    Route::get('cambiar-clave', [AuthController::class, 'showChangePassword'])->name('password.change');
+    Route::post('cambiar-clave', [AuthController::class, 'changePassword']);
+    Route::post('salir', [AuthController::class, 'logout'])->name('logout');
+});
+
+// --- Aplicación -------------------------------------------------------------------------------------
+Route::middleware('auth.web')->group(function () {
+    Route::post('empresa', [AuthController::class, 'switchCompany'])->name('company.switch');
+    Route::post('preferencias', [AuthController::class, 'prefs'])->name('prefs');
+
+    Route::get('/', Livewire\Home::class)->name('home');
+    Route::get('mi-cuenta', Livewire\Account\Profile::class)->name('account');
+    Route::get('modulo/{code}', Livewire\Offline::class)->name('offline');
+
+    // Pantallas por módulo: [ruta, componente, módulo]. Las que aún no se migran muestran un aviso.
+    $pages = [
+        ['tablero/alertas', Livewire\Pending::class, 'DSH_ALERTS'],
+        ['tablero/reportes', Livewire\Pending::class, 'DSH_REPORTS'],
+        ['obras/listado', Livewire\Pending::class, 'PRJ_PROJECTS'],
+        ['obras/presupuestos', Livewire\Pending::class, 'PRJ_BUDGETS'],
+        ['obras/presupuestos/{id}', Livewire\Pending::class, 'PRJ_BUDGETS'],
+        ['obras/presupuestos/{id}/partidas/{itemId}', Livewire\Pending::class, 'PRJ_BUDGETS'],
+        ['obras/mediciones', Livewire\Pending::class, 'PRJ_MEASUREMENTS'],
+        ['obras/mediciones/{id}', Livewire\Pending::class, 'PRJ_MEASUREMENTS'],
+        ['valuaciones/listado', Livewire\Pending::class, 'VAL_VALUATIONS'],
+        ['valuaciones/listado/{id}', Livewire\Pending::class, 'VAL_VALUATIONS'],
+        ['valuaciones/listado/{id}/{vid}', Livewire\Pending::class, 'VAL_VALUATIONS'],
+        ['valuaciones/anticipos', Livewire\Pending::class, 'VAL_ADVANCES'],
+        ['valuaciones/anticipos/{id}', Livewire\Pending::class, 'VAL_ADVANCES'],
+        ['valuaciones/retenciones', Livewire\Pending::class, 'VAL_DEDUCTIONS'],
+        ['valuaciones/retenciones/{id}', Livewire\Pending::class, 'VAL_DEDUCTIONS'],
+        ['valuaciones/modificaciones', Livewire\Pending::class, 'VAL_CHANGES'],
+        ['valuaciones/modificaciones/{id}', Livewire\Pending::class, 'VAL_CHANGES'],
+        ['valuaciones/modificaciones/{id}/{cid}', Livewire\Pending::class, 'VAL_CHANGES'],
+        ['reconsideraciones/listado', Livewire\Pending::class, 'ESC_ESCALATIONS'],
+        ['reconsideraciones/listado/{id}', Livewire\Pending::class, 'ESC_ESCALATIONS'],
+        ['reconsideraciones/listado/{id}/{eid}', Livewire\Pending::class, 'ESC_ESCALATIONS'],
+        ['cierre/obras', Livewire\Pending::class, 'CLS_CLOSING'],
+        ['cierre/obras/{id}', Livewire\Pending::class, 'CLS_CLOSING'],
+        ['cronograma/gantt', Livewire\Pending::class, 'SCH_GANTT'],
+        ['cronograma/gantt/{id}', Livewire\Pending::class, 'SCH_GANTT'],
+        ['cronograma/desembolsos', Livewire\Pending::class, 'SCH_CASHFLOW'],
+        ['cronograma/desembolsos/{id}', Livewire\Pending::class, 'SCH_CASHFLOW'],
+        ['cronograma/recursos', Livewire\Pending::class, 'SCH_RESOURCES'],
+        ['cronograma/recursos/{id}', Livewire\Pending::class, 'SCH_RESOURCES'],
+        ['precios/bases', Livewire\Pending::class, 'PRC_BOOKS'],
+        ['precios/insumos', Livewire\Pending::class, 'PRC_INPUTS'],
+        ['precios/partidas', Livewire\Pending::class, 'PRC_ITEMS'],
+        ['precios/partidas/{id}', Livewire\Pending::class, 'PRC_ITEMS'],
+        ['precios/familias', Livewire\Pending::class, 'PRC_FAMILIES'],
+        ['precios/unidades', Livewire\Pending::class, 'PRC_UNITS'],
+        ['parametros/empresa', Livewire\Pending::class, 'SET_COMPANY'],
+        ['parametros/generales', Livewire\Pending::class, 'SET_PARAMETERS'],
+        ['parametros/tasas', Livewire\Pending::class, 'SET_CURRENCIES'],
+        ['seguridad/usuarios', Livewire\Pending::class, 'ADM_USERS'],
+        ['seguridad/roles', Livewire\Pending::class, 'ADM_ROLES'],
+        ['seguridad/modulos', Livewire\Pending::class, 'ADM_MODULES'],
+        ['seguridad/empresas', Livewire\Pending::class, 'ADM_COMPANIES'],
+        ['seguridad/auditoria', Livewire\Pending::class, 'ADM_AUDIT'],
+    ];
+    foreach ($pages as [$uri, $component, $module]) {
+        Route::get($uri, $component)->middleware("module:{$module},access")->defaults('module', $module);
+    }
+});
