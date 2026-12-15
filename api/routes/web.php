@@ -29,13 +29,14 @@ Route::middleware('auth.web')->group(function () {
     Route::post('preferencias', [AuthController::class, 'prefs'])->name('prefs');
 
     Route::get('/', Livewire\Home::class)->name('home');
+    Route::redirect('tablero', '/');
     Route::get('mi-cuenta', Livewire\Account\Profile::class)->name('account');
     Route::get('modulo/{code}', Livewire\Offline::class)->name('offline');
 
     // Pantallas por módulo: [ruta, componente, módulo]. Las que aún no se migran muestran un aviso.
     $pages = [
-        ['tablero/alertas', Livewire\Pending::class, 'DSH_ALERTS'],
-        ['tablero/reportes', Livewire\Pending::class, 'DSH_REPORTS'],
+        ['tablero/alertas', Livewire\Dashboard\Alerts::class, 'DSH_ALERTS'],
+        ['tablero/reportes', Livewire\Dashboard\Reports::class, 'DSH_REPORTS'],
         ['obras/listado', Livewire\Projects\Projects::class, 'PRJ_PROJECTS'],
         ['obras/presupuestos', Livewire\Projects\Budgets::class, 'PRJ_BUDGETS'],
         ['obras/presupuestos/{id}', Livewire\Projects\Budget::class, 'PRJ_BUDGETS'],
@@ -86,6 +87,8 @@ Route::middleware('auth.web')->group(function () {
     Route::get('descargas/presupuesto/{id}', [App\Http\Controllers\Web\DownloadController::class, 'budget'])->middleware('throttle:export')->name('budget.export');
     Route::get('descargas/cronograma/{id}/{what}', [App\Http\Controllers\Web\DownloadController::class, 'schedule'])->middleware('throttle:export')->name('schedule.export');
     Route::get('descargas/valuaciones/{what}/{id}/{vid?}', [App\Http\Controllers\Web\DownloadController::class, 'valuations'])->middleware('throttle:export')->name('val.export');
+    Route::get('descargas/cartera', [App\Http\Controllers\Web\DownloadController::class, 'portfolio'])->middleware('throttle:export')->name('dashboard.export');
+    Route::get('descargas/reporte/{code}', [App\Http\Controllers\Web\DownloadController::class, 'report'])->middleware('throttle:export')->name('report.export');
 
     foreach ($pages as [$uri, $component, $module]) {
         $r = Route::get($uri, $component)->middleware("module:{$module},access")->defaults('module', $module);

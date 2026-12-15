@@ -35,4 +35,24 @@ class DownloadController extends Controller
             default => abort(404),
         };
     }
+
+    /** Cartera de obras del tablero. */
+    public function portfolio(Request $request): Response
+    {
+        return Api::call('GET', 'dashboard/portfolio/export', $request->only(['format']));
+    }
+
+    /** Un reporte del catálogo: los de la empresa se generan en el tablero; los de una obra, en la descarga de su módulo. */
+    public function report(Request $request, string $code): Response
+    {
+        $r = collect(Api::json('GET', 'dashboard/reports')['data'])->firstWhere('code', $code) ?? abort(404);
+        $path = ltrim((string) $r['path'], '/');
+        if ($r['scope'] === 'project') {
+            $project = (string) $request->query('project', '');
+            abort_unless(\Illuminate\Support\Str::isUuid($project), 404);
+            $path = str_replace('{id}', $project, $path);
+        }
+
+        return Api::call('GET', $path, (array) $r['params'] + $request->only(['format']));
+    }
 }

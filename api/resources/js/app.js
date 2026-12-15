@@ -1,6 +1,5 @@
 // Interfaz web de Obralia. Livewire (con Alpine) se empaqueta aquí; el layout usa @livewireScriptConfig.
 import { Livewire, Alpine } from '../../vendor/livewire/livewire/dist/livewire.esm';
-import './charts';
 
 const companyId = () => document.querySelector('meta[name="company-id"]')?.content ?? '';
 
