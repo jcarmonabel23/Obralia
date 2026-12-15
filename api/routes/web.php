@@ -49,14 +49,14 @@ Route::middleware('auth.web')->group(function () {
         ['valuaciones/anticipos/{id}', Livewire\Valuations\Advances::class, 'VAL_ADVANCES'],
         ['valuaciones/retenciones', Livewire\Valuations\Projects::class, 'VAL_DEDUCTIONS'],
         ['valuaciones/retenciones/{id}', Livewire\Valuations\Deductions::class, 'VAL_DEDUCTIONS'],
-        ['valuaciones/modificaciones', Livewire\Pending::class, 'VAL_CHANGES'],
-        ['valuaciones/modificaciones/{id}', Livewire\Pending::class, 'VAL_CHANGES'],
-        ['valuaciones/modificaciones/{id}/{cid}', Livewire\Pending::class, 'VAL_CHANGES'],
-        ['reconsideraciones/listado', Livewire\Pending::class, 'ESC_ESCALATIONS'],
-        ['reconsideraciones/listado/{id}', Livewire\Pending::class, 'ESC_ESCALATIONS'],
-        ['reconsideraciones/listado/{id}/{eid}', Livewire\Pending::class, 'ESC_ESCALATIONS'],
-        ['cierre/obras', Livewire\Pending::class, 'CLS_CLOSING'],
-        ['cierre/obras/{id}', Livewire\Pending::class, 'CLS_CLOSING'],
+        ['valuaciones/modificaciones', Livewire\Valuations\Projects::class, 'VAL_CHANGES'],
+        ['valuaciones/modificaciones/{id}', Livewire\Valuations\ChangeOrders::class, 'VAL_CHANGES'],
+        ['valuaciones/modificaciones/{id}/{cid}', Livewire\Valuations\ChangeOrder::class, 'VAL_CHANGES'],
+        ['reconsideraciones/listado', Livewire\Valuations\Projects::class, 'ESC_ESCALATIONS'],
+        ['reconsideraciones/listado/{id}', Livewire\Valuations\Escalations::class, 'ESC_ESCALATIONS'],
+        ['reconsideraciones/listado/{id}/{eid}', Livewire\Valuations\Escalation::class, 'ESC_ESCALATIONS'],
+        ['cierre/obras', Livewire\Valuations\Projects::class, 'CLS_CLOSING'],
+        ['cierre/obras/{id}', Livewire\Valuations\Closing::class, 'CLS_CLOSING'],
         ['cronograma/gantt', Livewire\Schedule\Projects::class, 'SCH_GANTT'],
         ['cronograma/gantt/{id}', Livewire\Schedule\Gantt::class, 'SCH_GANTT'],
         ['cronograma/desembolsos', Livewire\Schedule\Projects::class, 'SCH_CASHFLOW'],
@@ -80,7 +80,9 @@ Route::middleware('auth.web')->group(function () {
     ];
     $names = ['cronograma/gantt/{id}' => 'schedule.gantt', 'cronograma/desembolsos/{id}' => 'schedule.cashflow', 'cronograma/recursos/{id}' => 'schedule.resources', 'obras/presupuestos' => 'budgets', 'obras/presupuestos/{id}' => 'budget', 'obras/presupuestos/{id}/partidas/{itemId}' => 'budget.item', 'precios/partidas' => 'prices.items', 'precios/partidas/{id}' => 'prices.item',
         'valuaciones/listado/{id}' => 'val.valuations', 'valuaciones/listado/{id}/{vid}' => 'val.valuation', 'obras/mediciones/{id}' => 'val.measurements',
-        'valuaciones/anticipos/{id}' => 'val.advances', 'valuaciones/retenciones/{id}' => 'val.deductions'];
+        'valuaciones/anticipos/{id}' => 'val.advances', 'valuaciones/retenciones/{id}' => 'val.deductions',
+        'valuaciones/modificaciones/{id}' => 'val.changes', 'valuaciones/modificaciones/{id}/{cid}' => 'val.change', 'reconsideraciones/listado/{id}' => 'esc.escalations',
+        'reconsideraciones/listado/{id}/{eid}' => 'esc.escalation', 'cierre/obras/{id}' => 'cls.closing'];
     Route::get('descargas/presupuesto/{id}', [App\Http\Controllers\Web\DownloadController::class, 'budget'])->middleware('throttle:export')->name('budget.export');
     Route::get('descargas/cronograma/{id}/{what}', [App\Http\Controllers\Web\DownloadController::class, 'schedule'])->middleware('throttle:export')->name('schedule.export');
     Route::get('descargas/valuaciones/{what}/{id}/{vid?}', [App\Http\Controllers\Web\DownloadController::class, 'valuations'])->middleware('throttle:export')->name('val.export');
