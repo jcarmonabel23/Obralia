@@ -30,6 +30,24 @@ docker compose up -d --build  # uso normal: el código va dentro de la imagen
 - Generar `APP_KEY`: `docker compose run --rm migrate php artisan key:generate --show`.
 - El administrador de plataforma es `ADMIN_EMAIL` con la clave `ADMIN_INITIAL_PASSWORD`; se le exige cambiarla.
 
+### Publicar desde este PC (Cloudflare Tunnel)
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\tunnel\publicar.ps1            # publica y muestra la URL
+powershell -ExecutionPolicy Bypass -File scripts\tunnel\publicar.ps1 -Detener   # vuelve al uso normal
+```
+
+- Usa un túnel rápido de Cloudflare (sin cuenta): sin abrir puertos en el router ni IP pública, con HTTPS de Cloudflare.
+  La URL (`https://<algo>.trycloudflare.com`) se guarda en `TUNNEL_URL` del `.env`.
+- La URL cambia cada vez que se ejecuta el script, y la app solo está en línea mientras el PC esté encendido.
+  Al encender el PC, vuelva a ejecutarlo.
+- Con el túnel, el puerto 8088 solo responde en este PC, las cookies son `Secure` y el límite de intentos de ingreso
+  es 10 por minuto e IP (`TUNNEL_AUTH_IP_PER_MINUTE`).
+- El correo sigue yendo a Mailpit: los usuarios de fuera **no reciben el código de verificación**. Configure un SMTP
+  real (`MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS`) o desactive el código para
+  esos usuarios.
+- Los usuarios y contraseñas demo son públicos: no los deje activos en una URL compartida.
+
 ### Datos de prueba (`SEED_DEMO=true`)
 
 Contraseña de todos los usuarios demo: `Obralia*Demo2026` (no exigen cambio; **solo para pruebas**).
